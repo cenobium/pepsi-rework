@@ -1730,13 +1730,14 @@ do
 		Popups.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 		Popups.BackgroundTransparency = 1
 		Popups.Name = "Popups"
+		Popups.ZIndex = 10
 		Popups.Position = UDim2.new(0, 10, 0, 10)
 		Popups.Size = UDim2.new(1, -20, 1, -20)
-		UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		UIListLayout.Padding = UDim.new(0, 5)
 		UIListLayout.Parent = Popups
 		UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
 		Popups.Parent = MainScreenGui
 		library.NotificationsFrame = Popups
 		local Inverse = true
@@ -1825,13 +1826,13 @@ do
 			NotificationObj.TextLabel = Text
 			local Bar = Instance.new("Frame")
 			local Close = Instance.new("ImageButton")
-			Notification.AnchorPoint = Vector2.one
+			Notification.AnchorPoint = Vector2.new(0, 0)
 			Notification.BackgroundColor3 = library.colors.background
 			colored[1 + #colored] = {Notification, "BackgroundColor3", "background"}
 			Notification.BorderColor3 = library.colors.outerBorder
 			colored[1 + #colored] = {Notification, "BorderColor3", "outerBorder"}
 			Notification.Name = "Notification"
-			Notification.Position = UDim2.new(1, -10, 1, -10)
+			Notification.Position = UDim2.new(0, 0, 0, 0)
 			Notification.Size = UDim2.new(0, 5e4, 0, 32)
 			Border.AnchorPoint = Vector2.new(0.5, 0.5)
 			Border.BackgroundColor3 = library.colors.background
@@ -2195,6 +2196,187 @@ function library:CreateWindow(options, ...)
 			main.Visible = x and true
 		end
 		return main.Visible
+	end
+	do
+		local lockBase64 = [[iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAVklEQVR42u2WwQkAMAgD3X9pO4HQSqJVcu+AJ4hqJoSYiAe0FS4R8UfoxTMZiAAym+oenTdGRzSBDLMFHMRegdssRaDkRkjg6xmQwJht2PINlf2IYgUHz/s/+euRHbwAAAAASUVORK5CYII=]]
+		local function resolveLockImage()
+			local decode
+			if type(base64decode) == "function" then
+				decode = base64decode
+			elseif type(base64) == "table" and type(base64.decode) == "function" then
+				decode = base64.decode
+			elseif type(crypt) == "table" and type(crypt.base64) == "table" and type(crypt.base64.decode) == "function" then
+				decode = crypt.base64.decode
+			end
+			if not decode or type(writefile) ~= "function" or type(getcustomasset) ~= "function" then
+				return nil
+			end
+			local ok, asset = pcall(function()
+				local path = "arme_toggle_lock.png"
+				if type(isfile) ~= "function" or not isfile(path) then
+					writefile(path, decode(lockBase64))
+				end
+				return getcustomasset(path)
+			end)
+			if ok and type(asset) == "string" then
+				return asset
+			end
+			return nil
+		end
+		local toggleBar = Instance_new("Frame")
+		toggleBar.Name = "toggleBar"
+		toggleBar.Parent = pepsiLibrary
+		toggleBar.BackgroundColor3 = library.colors.background
+		colored[1 + #colored] = {toggleBar, "BackgroundColor3", "background"}
+		toggleBar.BorderColor3 = library.colors.outerBorder
+		colored[1 + #colored] = {toggleBar, "BorderColor3", "outerBorder"}
+		toggleBar.Size = UDim2.fromOffset(110, 32)
+		toggleBar.ZIndex = 11
+		local toggleBarBorder = Instance_new("Frame")
+		toggleBarBorder.Name = "Border"
+		toggleBarBorder.Parent = toggleBar
+		toggleBarBorder.AnchorPoint = Vector2.new(0.5, 0.5)
+		toggleBarBorder.BackgroundColor3 = library.colors.background
+		colored[1 + #colored] = {toggleBarBorder, "BackgroundColor3", "background"}
+		toggleBarBorder.BorderColor3 = library.colors.innerBorder
+		colored[1 + #colored] = {toggleBarBorder, "BorderColor3", "innerBorder"}
+		toggleBarBorder.BorderMode = Enum.BorderMode.Inset
+		toggleBarBorder.Position = UDim2.fromScale(0.5, 0.5)
+		toggleBarBorder.Size = UDim2.new(1, -4, 1, -4)
+		local toggleBarText = Instance_new("TextLabel")
+		toggleBarText.Name = "Text"
+		toggleBarText.Parent = toggleBarBorder
+		toggleBarText.AnchorPoint = Vector2.new(0, 0.5)
+		toggleBarText.BackgroundTransparency = 1
+		toggleBarText.Font = Enum.Font.Code
+		toggleBarText.Position = UDim2.new(0, 8, 0.5, 0)
+		toggleBarText.Size = UDim2.new(1, -32, 1, 0)
+		toggleBarText.Text = "toggle ui"
+		toggleBarText.TextColor3 = library.colors.elementText
+		colored[1 + #colored] = {toggleBarText, "TextColor3", "elementText"}
+		toggleBarText.TextSize = 14
+		toggleBarText.TextXAlignment = Enum.TextXAlignment.Left
+		toggleBar.Size = UDim2.fromOffset(46 + textToSize(toggleBarText).X, 32)
+		local toggleBarButton = Instance_new("TextButton")
+		toggleBarButton.Name = "toggleBarButton"
+		toggleBarButton.Parent = toggleBar
+		toggleBarButton.BackgroundTransparency = 1
+		toggleBarButton.Size = UDim2.fromScale(1, 1)
+		toggleBarButton.Text = ""
+		toggleBarButton.ZIndex = 7
+		local lockButton = Instance_new("TextButton")
+		lockButton.Name = "lockButton"
+		lockButton.Parent = toggleBar
+		lockButton.AnchorPoint = Vector2.new(1, 0.5)
+		lockButton.BackgroundTransparency = 1
+		lockButton.Position = UDim2.new(1, -9, 0.5, 0)
+		lockButton.Size = UDim2.fromOffset(16, 16)
+		lockButton.Text = ""
+		lockButton.ZIndex = 8
+		local lockTargets = {}
+		local lockImage = resolveLockImage()
+		if lockImage then
+			local lockIcon = Instance_new("ImageLabel")
+			lockIcon.Name = "lockIcon"
+			lockIcon.Parent = lockButton
+			lockIcon.BackgroundTransparency = 1
+			lockIcon.Image = lockImage
+			lockIcon.ImageColor3 = library.colors.elementText
+			lockIcon.Size = UDim2.fromScale(1, 1)
+			lockTargets[1] = {lockIcon, "ImageColor3"}
+		else
+			local body = Instance_new("Frame")
+			body.Name = "lockBody"
+			body.Parent = lockButton
+			body.BackgroundColor3 = library.colors.elementText
+			body.BorderSizePixel = 0
+			body.Position = UDim2.fromOffset(2, 7)
+			body.Size = UDim2.fromOffset(12, 8)
+			local bodyCorner = Instance_new("UICorner")
+			bodyCorner.CornerRadius = UDim.new(0, 2)
+			bodyCorner.Parent = body
+			local shackle = Instance_new("Frame")
+			shackle.Name = "lockShackle"
+			shackle.Parent = lockButton
+			shackle.BackgroundTransparency = 1
+			shackle.BorderSizePixel = 2
+			shackle.BorderColor3 = library.colors.elementText
+			shackle.Position = UDim2.fromOffset(4, 2)
+			shackle.Size = UDim2.fromOffset(8, 8)
+			local shackleCorner = Instance_new("UICorner")
+			shackleCorner.CornerRadius = UDim.new(0, 4)
+			shackleCorner.Parent = shackle
+			lockTargets[1] = {body, "BackgroundColor3"}
+			lockTargets[2] = {shackle, "BorderColor3"}
+		end
+		toggleBar.AnchorPoint = Vector2.new(0, 0)
+		local barIndex = 0
+		for _, child in next, pepsiLibrary:GetChildren() do
+			if child ~= toggleBar and child.Name == "toggleBar" then
+				barIndex += 1
+			end
+		end
+		toggleBar.Position = UDim2.fromOffset(10, math.max(0, pepsiLibrary.AbsoluteSize.Y - 42 - barIndex * 38))
+		local locked = false
+		local function clampToggleBar()
+			local viewport, size = pepsiLibrary.AbsoluteSize, toggleBar.AbsoluteSize
+			local x = math.clamp(toggleBar.Position.X.Offset, 0, math.max(0, viewport.X - size.X))
+			local y = math.clamp(toggleBar.Position.Y.Offset, 0, math.max(0, viewport.Y - size.Y))
+			toggleBar.Position = UDim2.fromOffset(x, y)
+		end
+		local draggingToggleBar, toggleBarDragStart, toggleBarStartPosition, toggleBarMoved = false, nil, nil, false
+		library.signals[1 + #library.signals] = toggleBarButton.InputBegan:Connect(function(input)
+			if locked then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				draggingToggleBar, toggleBarMoved = true, false
+				toggleBarDragStart = input.Position
+				toggleBarStartPosition = toggleBar.Position
+				input.Changed:Connect(function()
+					if input.UserInputState == Enum.UserInputState.End then
+						draggingToggleBar = false
+					end
+				end)
+			end
+		end)
+		library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
+			if not draggingToggleBar or locked then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				local delta = input.Position - toggleBarDragStart
+				if math.abs(delta.X) > 2 or math.abs(delta.Y) > 2 then
+					toggleBarMoved = true
+				end
+				toggleBar.Position = UDim2.fromOffset(toggleBarStartPosition.X.Offset + delta.X, toggleBarStartPosition.Y.Offset + delta.Y)
+				clampToggleBar()
+			end
+		end)
+		library.signals[1 + #library.signals] = toggleBarButton.MouseButton1Click:Connect(function()
+			if toggleBarMoved then
+				toggleBarMoved = false
+				return
+			end
+			main.Visible = not main.Visible
+			if library.openColorpicker then
+				library.openColorpicker.Visible = main.Visible
+			end
+		end)
+		library.signals[1 + #library.signals] = lockButton.MouseButton1Click:Connect(function()
+			locked = not locked
+			local color = (locked and library.colors.main) or library.colors.elementText
+			for index = 1, #lockTargets do
+				lockTargets[index][1][lockTargets[index][2]] = color
+			end
+			clampToggleBar()
+			library:Notify((locked and "Toggle button locked" or "Toggle button unlocked"), 2)
+		end)
+		library.ToggleBar = toggleBar
+		library.ToggleBarLock = lockButton
+		library.IsToggleBarLocked = function()
+			return locked
+		end
 	end
 	function windowFunctions:MoveTabSlider(tabObject)
 		spawn(function()
