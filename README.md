@@ -38,6 +38,8 @@ Both columns are ScrollingFrames with a computed CanvasSize, so the shorter wind
 - Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. Releasing anywhere ends the drag and the window stops moving with it.
 - Slider textbox: shown on every slider by default, and still accepts typing. Pass `Textbox = false` on a slider to hide it.
 - Colorpicker: opens in the middle of the screen instead of under the row, floats above the window, and drags by the 16px title bar. It re-centers every time it is opened, stays inside the screen edges while dragged, and hides with the window (hold key).
+- Notifications: cards are anchored top-left and the list fills downward, so new ones appear in the corner instead of the bottom right.
+- Toggle bar: each window creates a `toggle ui` bar in the bottom-left, the same card size as a notification, with a lock icon on its right. It hides and shows the window and stays on screen while the window is hidden; dragging is clamped to the viewport and the lock freezes it. The lock icon is a 32x32 base64 PNG decoded to a custom asset when the executor exposes `writefile` + `getcustomasset`, with a frame-drawn lock as fallback.
 - Window drag: pressing a button, keybind label or textbox no longer arms the window drag. Before, any press inside the window started it, so clicking the small keybind label and moving the mouse a pixel shifted the whole window and re-rendered every gradient in it. Only presses that no control consumed (empty background, header, labels) drag the window now, and keybind labels consume their own clicks.
 - Dropdown: rebuilt. The row is a full-width button, so a click anywhere on it opens the list, and the list itself is drawn in its own overlay above the window instead of inside the section's scrolling frame, anchored under the row, flipped up when there is no room below, capped at eight visible options with a scrollbar, and closed by picking (single), clicking the row again, clicking outside, or opening another dropdown. One implementation serves both modes.
 - Colorpicker picking: the saturation/value square and the hue bar were ImageLabels with `Active` off, so their input never fired. Both are active now and also hit tested from `UserInputService`, so clicking or dragging either one moves the selector and updates the color, mouse or touch. Releasing anywhere stops the drag.
@@ -551,6 +553,22 @@ Callback = function(Value) print(table.concat(Value, ", ")) end
 
 Methods on either one: `:Set(value)`, `:Get()`, `:UpdateList(list, updateValues)`, `:AddOption(value)`, `:RemoveOption(value)`, `:GetOptions()`, `:GetActiveValues()`, `:Reset()`, `:Remove()`. Single mode stores one value, multi mode stores a table, and the row shows the picks joined with `, `.
 
+## Toggle button
+
+Every window creates a small `toggle ui` bar in the bottom-left corner, sized like a notification card. It is parented to the screen gui, not to the window, so it stays on screen when the menu is closed.
+
+- Click the bar to hide the window, click it again to bring it back. The bar itself never disappears.
+- Drag the bar anywhere; its position is clamped to the viewport so it cannot be dragged off screen.
+- The lock icon on its right side freezes the bar in place. Locked is shown in the accent color; click it again to unlock.
+
+```lua
+library.ToggleBar          -- the bar frame
+library.ToggleBarLock      -- the lock button
+library.IsToggleBarLocked()
+```
+
+Do not add another show/hide keybind for this. The bar is the persistent toggle and is the supported way to reopen a hidden menu; the designer's Show/Hide keybind is only a shortcut on top of it.
+
 ## Settings tab
 
 The library does not create one on its own. The settings tab is the designer, opt-in per script:
@@ -563,7 +581,7 @@ It adds a gear tab holding the Colors and Background sections, the Profiles sect
 
 ## Notifications
 
-The notification card is built from the library's own elements: accent bar, border, close button, hover to pause. Plain text and an optional duration are enough, or pass the full table.
+The notification card is built from the library's own elements: accent bar, border, close button, hover to pause. Cards appear in the top-left corner and stack downward. Plain text and an optional duration are enough, or pass the full table.
 
 ```lua
 library:Notify("Config saved", 5)
