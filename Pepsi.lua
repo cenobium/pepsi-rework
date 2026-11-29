@@ -2034,6 +2034,7 @@ function library:CreateWindow(options, ...)
 	local headline = Instance_new("TextLabel")
 	local splitter = Instance_new("TextLabel")
 	local submenuOpen = nil
+	local dropdownClosers = {}
 	library.globals["__Window" .. options.Name] = {
 		submenuOpen = submenuOpen
 	}
@@ -4625,10 +4626,12 @@ function library:CreateWindow(options, ...)
 					end
 				end)
 				local function UpdateDropdownHolder()
+					local contentHeight = realDropdownHolderList.AbsoluteContentSize.Y
 					if optionCount >= 6 then
-						realDropdownHolder.CanvasSize = UDim2:fromOffset(realDropdownHolderList.AbsoluteContentSize.Y + 2)
+						realDropdownHolder.CanvasSize = UDim2.new(1, 0, 0, contentHeight + 2)
+						dropdownHolderFrame.Size = UDim2.fromOffset(206, math.min(contentHeight, 120) + 4)
 					elseif optionCount <= 5 then
-						dropdownHolderFrame.Size = UDim2.fromOffset(206, realDropdownHolderList.AbsoluteContentSize.Y + 4)
+						dropdownHolderFrame.Size = UDim2.fromOffset(206, contentHeight + 4)
 					end
 				end
 				local validate = nil
@@ -4875,8 +4878,8 @@ function library:CreateWindow(options, ...)
 							dropdownHolderFrame.ZIndex = 100
 							do
 								local holderHeight = dropdownHolderFrame.AbsoluteSize.Y
-								local rowTop = dropdown.AbsolutePosition.Y - newTabHolder.AbsolutePosition.Y
-								local holderY = rowTop + dropdown.AbsoluteSize.Y + 2
+								local rowTop = newDropdown.AbsolutePosition.Y - newTabHolder.AbsolutePosition.Y
+								local holderY = rowTop + newDropdown.AbsoluteSize.Y + 2
 								if (holderY + holderHeight) > newTabHolder.AbsoluteSize.Y then
 									holderY = math.max(0, rowTop - holderHeight - 2)
 								end
@@ -5535,11 +5538,30 @@ function library:CreateWindow(options, ...)
 					end
 					local precisionscrolling, update = nil
 					local showing = false
-					local function display(dropdownEnabled, f)
-						if submenuOpen == dropdown or submenuOpen == nil then
+					local display
+				dropdownClosers[dropdown] = function()
+					showing = false
+					display(false)
+				end
+				function display(dropdownEnabled, f)
+						if dropdownEnabled and submenuOpen and submenuOpen ~= dropdown and dropdownClosers[submenuOpen] then
+						dropdownClosers[submenuOpen]()
+					end
+					if submenuOpen == dropdown or submenuOpen == nil then
 							if dropdownEnabled then
 								list = resolvelist(true)
 								AddOptions(list, f)
+								dropdownHolderFrame.Parent = newTabHolder
+								dropdownHolderFrame.ZIndex = 100
+								do
+									local holderHeight = dropdownHolderFrame.AbsoluteSize.Y
+									local rowTop = newDropdown.AbsolutePosition.Y - newTabHolder.AbsolutePosition.Y
+									local holderY = rowTop + newDropdown.AbsoluteSize.Y + 2
+									if (holderY + holderHeight) > newTabHolder.AbsoluteSize.Y then
+										holderY = math.max(0, rowTop - holderHeight - 2)
+									end
+									dropdownHolderFrame.Position = UDim2.fromOffset(dropdown.AbsolutePosition.X - newTabHolder.AbsolutePosition.X, holderY)
+								end
 								submenuOpen = dropdown
 								restorezindex[newSection] = restorezindex[newSection] or newSection.ZIndex
 								restorezindex[newDropdown] = restorezindex[newDropdown] or newDropdown.ZIndex
@@ -6187,10 +6209,12 @@ function library:CreateWindow(options, ...)
 				sectionFunctions:Update()
 				local showing = false
 				local function UpdateDropdownHolder()
+					local contentHeight = realDropdownHolderList.AbsoluteContentSize.Y
 					if optionCount >= 6 then
-						realDropdownHolder.CanvasSize = UDim2:fromOffset(realDropdownHolderList.AbsoluteContentSize.Y + 2)
+						realDropdownHolder.CanvasSize = UDim2.new(1, 0, 0, contentHeight + 2)
+						dropdownHolderFrame.Size = UDim2.fromOffset(206, math.min(contentHeight, 120) + 4)
 					elseif optionCount <= 5 then
-						dropdownHolderFrame.Size = UDim2.fromOffset(206, realDropdownHolderList.AbsoluteContentSize.Y + 4)
+						dropdownHolderFrame.Size = UDim2.fromOffset(206, contentHeight + 4)
 					end
 				end
 				local validate = nil
@@ -6509,7 +6533,12 @@ function library:CreateWindow(options, ...)
 					end
 				end
 				local precisionscrolling, update = nil
-				local function display(dropdownEnabled)
+				local display
+				dropdownClosers[dropdown] = function()
+					showing = false
+					display(false)
+				end
+				function display(dropdownEnabled)
 					list = resolvelist()
 					if next(list) then
 					else
@@ -6519,7 +6548,21 @@ function library:CreateWindow(options, ...)
 						end
 					end
 					if dropdownEnabled then
+						if submenuOpen and submenuOpen ~= dropdown and dropdownClosers[submenuOpen] then
+							dropdownClosers[submenuOpen]()
+						end
 						AddOptions(list)
+						dropdownHolderFrame.Parent = newTabHolder
+						dropdownHolderFrame.ZIndex = 100
+						do
+							local holderHeight = dropdownHolderFrame.AbsoluteSize.Y
+							local rowTop = newDropdown.AbsolutePosition.Y - newTabHolder.AbsolutePosition.Y
+							local holderY = rowTop + newDropdown.AbsoluteSize.Y + 2
+							if (holderY + holderHeight) > newTabHolder.AbsoluteSize.Y then
+								holderY = math.max(0, rowTop - holderHeight - 2)
+							end
+							dropdownHolderFrame.Position = UDim2.fromOffset(dropdown.AbsolutePosition.X - newTabHolder.AbsolutePosition.X, holderY)
+						end
 						submenuOpen = dropdown
 						dropdownToggle.Rotation = 270
 						restorezindex[newSection] = restorezindex[newSection] or newSection.ZIndex
@@ -7669,13 +7712,245 @@ function library:CreateWindow(options, ...)
 		for _, v in next, daaata do
 			designerelements[v[2]] = v[3][v[1]](v[3], v[4])
 		end
-		designerelements["__Designer.SaveManager"] = settingssection:AddPersistence({
-			Name = "Save Manager",
-			Flag = "__Designer.SaveManager",
-			Flags = true,
-			Suffix = "Config",
-			Workspace = library.WorkspaceName or "Unnamed Workspace"
-		})
+		do
+			local envfn = function(name)
+				local env = (type(getgenv) == "function" and getgenv()) or _G
+				return (env and env[name]) or _G[name]
+			end
+			local configFolder = "./arme Lib/" .. tostring(library.WorkspaceName or "Unnamed Workspace") .. "/SaveManager"
+			local currentName = "Config"
+			local configDropdown
+			local function buildFolder()
+				local makefolder, isfolder = envfn("makefolder"), envfn("isfolder")
+				if not makefolder or not isfolder then
+					return false, "executor has no file API"
+				end
+				if not isfolder(configFolder) then
+					local ok, err = pcall(makefolder, configFolder)
+					if not ok then
+						return false, tostring(err)
+					end
+				end
+				return true
+			end
+			local function encodeValue(value)
+				local typ = typeof(value)
+				if typ == "Color3" then
+					return {__t = "color", v = Color3ToHex(value)}
+				elseif typ == "EnumItem" then
+					return {__t = "enum", v = tostring(value)}
+				elseif typ == "table" then
+					local list = {}
+					for index = 1, #value do
+						list[index] = tostring(value[index])
+					end
+					return {__t = "table", v = list}
+				end
+				return {__t = typ, v = value}
+			end
+			local function decodeValue(data)
+				if type(data) ~= "table" then
+					return data
+				end
+				if data.__t == "color" then
+					return Color3FromHex(tostring(data.v))
+				elseif data.__t == "enum" then
+					local category, item = tostring(data.v):match("^Enum%.([%w_]+)%.([%w_]+)$")
+					if category and item and Enum[category] and Enum[category][item] then
+						return Enum[category][item]
+					end
+					return nil
+				end
+				return data.v
+			end
+			local function collectFlags()
+				local saving = {}
+				for flag, element in next, library.elements do
+					if element and element.Set and element.Get and element.Type then
+						local typ = element.Type
+						local skip = typ == "Button" or typ == "Label" or typ == "Persistence" or typ == "SearchBox"
+						if not skip and string.sub(flag, 1, 2) ~= "__" then
+							local value = library_flags[flag]
+							if value ~= nil then
+								saving[flag] = encodeValue(value)
+							end
+						end
+					end
+				end
+				return saving
+			end
+			local function listConfigs()
+				local listfiles = envfn("listfiles")
+				if not listfiles then
+					return {}
+				end
+				local ok, files = pcall(listfiles, configFolder)
+				if not ok or type(files) ~= "table" then
+					return {}
+				end
+				local names = {}
+				for _, path in next, files do
+					local name = tostring(path):match("([^/\\]+)%.json$")
+					if name then
+						names[1 + #names] = name
+					end
+				end
+				table.sort(names)
+				return names
+			end
+			local function saveConfig(name)
+				name = tostring(name or "")
+				if name:gsub("[%s%p]", "") == "" then
+					return false, "enter a config name"
+				end
+				if name:find("[/\\]") or #name > 48 then
+					return false, "invalid config name"
+				end
+				local ready, folderError = buildFolder()
+				if not ready then
+					return false, folderError
+				end
+				local writefile = envfn("writefile")
+				if not writefile then
+					return false, "writefile is unavailable"
+				end
+				local good, content = JSONEncode(collectFlags())
+				if not good or not content then
+					return false, "could not encode the config"
+				end
+				local ok, writeError = pcall(writefile, configFolder .. "/" .. name .. ".json", content)
+				if not ok then
+					return false, tostring(writeError)
+				end
+				currentName = name
+				return true
+			end
+			local function loadConfig(name)
+				name = tostring(name or "")
+				if name == "" then
+					return false, "select a config first"
+				end
+				local readfile, isfile = envfn("readfile"), envfn("isfile")
+				local path = configFolder .. "/" .. name .. ".json"
+				if not readfile or not isfile or not isfile(path) then
+					return false, "config file not found"
+				end
+				local ok, content = pcall(readfile, path)
+				if not ok or not content then
+					return false, "could not read the config"
+				end
+				local good, decoded = JSONDecode(content)
+				if not good or type(decoded) ~= "table" then
+					return false, "config file is not valid"
+				end
+				local failures = {}
+				for flag, data in next, decoded do
+					local element = library.elements[flag]
+					if element and element.Set then
+						local value = decodeValue(data)
+						if value ~= nil then
+							local applied = pcall(element.Set, element, value)
+							if not applied then
+								failures[1 + #failures] = tostring(flag)
+							end
+						end
+					end
+				end
+				if #failures > 0 then
+					return false, "failed: " .. table.concat(failures, ", ")
+				end
+				currentName = name
+				return true
+			end
+			local function deleteConfig(name)
+				name = tostring(name or "")
+				local delfile, isfile = envfn("delfile"), envfn("isfile")
+				if not delfile then
+					delfile = envfn("removefile")
+				end
+				local path = configFolder .. "/" .. name .. ".json"
+				if not delfile or not isfile or not isfile(path) then
+					return false, "config file not found"
+				end
+				local ok, err = pcall(delfile, path)
+				if not ok then
+					return false, tostring(err)
+				end
+				return true
+			end
+			local function visibleConfigs()
+				local names = listConfigs()
+				if #names == 0 then
+					names[1] = "No config selected"
+				end
+				return names
+			end
+			local function refreshList()
+				if configDropdown and configDropdown.UpdateList then
+					configDropdown:UpdateList(visibleConfigs(), false)
+				end
+			end
+			local function report(ok, err, text)
+				if ok then
+					library:Notify(text, 3)
+				else
+					library:Notify(tostring(err or "failed"), 4)
+				end
+			end
+			settingssection:AddLabel({
+				Text = "Save Manager",
+				Flag = "__SaveManager.Label"
+			})
+			settingssection:AddTextbox({
+				Name = "Config Name",
+				Flag = "__SaveManager.Name",
+				Value = currentName,
+				Placeholder = "Config name",
+				Callback = function(value)
+					currentName = tostring(value)
+				end
+			})
+			configDropdown = settingssection:AddDropdown({
+				Name = "Configs",
+				Flag = "__SaveManager.List",
+				List = visibleConfigs(),
+				Callback = function(value)
+					if value and value ~= "No config selected" then
+						currentName = tostring(value)
+					end
+				end
+			})
+			settingssection:AddButton({
+				Name = "Save Config",
+				Callback = function()
+					local ok, err = saveConfig(currentName)
+					refreshList()
+					report(ok, err, "Saved " .. tostring(currentName))
+				end
+			})
+			settingssection:AddButton({
+				Name = "Load Config",
+				Callback = function()
+					local ok, err = loadConfig(currentName)
+					report(ok, err, "Loaded " .. tostring(currentName))
+				end
+			})
+			settingssection:AddButton({
+				Name = "Delete Config",
+				Callback = function()
+					local ok, err = deleteConfig(currentName)
+					refreshList()
+					report(ok, err, "Deleted " .. tostring(currentName))
+				end
+			})
+			settingssection:AddButton({
+				Name = "Refresh List",
+				Callback = function()
+					refreshList()
+					library:Notify("Config list refreshed", 3)
+				end
+			})
+		end
 		designerelements["__Designer.Textbox.WorkspaceName"]:Set(library.WorkspaceName or "Unnamed Workspace")
 		for k, v in next, elements do
 			if v and k and string.sub(k, 1, 11) == "__Designer." and v.Type and v.Type ~= "Persistence" then
