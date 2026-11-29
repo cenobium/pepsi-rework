@@ -5,6 +5,10 @@ local Window = library:CreateWindow({
 Name = "config"
 })
 
+local Settings = Window:CreateDesigner({
+Name = "Settings"
+})
+
 local GeneralTab = Window:CreateTab({
 Name = "General"
 })
