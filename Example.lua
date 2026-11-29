@@ -166,14 +166,26 @@ Name = "Dropdowns"
 DropdownSection:AddDropdown({
 Name = "Body Part",
 Flag = "DropdownSection_BodyPart",
-List = {"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"},
+List = {"Head", "Upper Torso", "Lower Torso", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Left Hand", "Right Hand", "Left Foot", "Right Foot"},
 Value = "Head"
+})
+DropdownSection:AddDropdown({
+Name = "Single Pick",
+Flag = "DropdownSection_SinglePick",
+List = {"Head", "Torso", "HumanoidRootPart", "Left Arm", "Right Arm", "Left Leg", "Right Leg"},
+Value = "Torso"
 })
 DropdownSection:AddMultiDropdown({
 Name = "Body Parts",
 Flag = "DropdownSection_BodyParts",
-List = {"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"},
+List = {"Head", "Upper Torso", "Lower Torso", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Left Hand", "Right Hand", "Left Foot", "Right Foot"},
 Value = {"Head", "Torso"}
+})
+DropdownSection:AddMultiDropdown({
+Name = "Multi Pick",
+Flag = "DropdownSection_MultiPick",
+List = {"Head", "Upper Torso", "Lower Torso", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"},
+Value = {"Upper Torso", "Lower Torso"}
 })
 DropdownSection:AddButton({
 Name = "Test Notification",
