@@ -35,13 +35,15 @@ Both columns are ScrollingFrames with a computed CanvasSize, so the shorter wind
 
 ## Fixes on top of upstream
 
-- Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. The textbox still works and stays in sync.
+- Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. Releasing anywhere ends the drag and the window stops moving with it.
+- Slider textbox: shown on every slider by default, and still accepts typing. Pass `Textbox = false` on a slider to hide it.
 - Colorpicker: opens in the middle of the screen instead of under the row, floats above the window, and drags by the 16px title bar. It re-centers every time it is opened, stays inside the screen edges while dragged, and hides with the window (hold key).
+- Colorpicker picking: the saturation/value square and the hue bar were ImageLabels with `Active` off, so their input never fired. Both are active now and also hit tested from `UserInputService`, so clicking or dragging either one moves the selector and updates the color, mouse or touch. Releasing anywhere stops the drag.
 
 ## API
 
 ```text
-Library v0.32 [
+Library v0.36 [
    CreateWindow: Function (
        (table | nil) Options [
            (string | nil) Name = "Window Name"
@@ -189,7 +191,7 @@ RawSet: Function (NewValue) -> NewValue // Sets the flag without firing the call
                        (number | nil) Decimals/Precision/Precise = 2
                        (string | function | nil) Format = "Value %s" | Function (Value, LastValue)
                        (boolean | nil) IllegalInput = true or false // Allow textbox to break min & max limits
-                       (boolean | table | nil) Textbox/InputBox/CustomInput = true | Options [
+                       (boolean | table | nil) Textbox/InputBox/CustomInput = true | Options [ // on by default, Textbox = false hides it
                            (boolean | nil) Hex = true or false
                            (boolean | nil) Binary = true or false
                            (number | nil) Base = 10
