@@ -1182,7 +1182,10 @@ local function makeDraggable(topBarObject, object)
 	local dragInput = nil
 	local dragStart = nil
 	local startPosition = nil
-	library.signals[1 + #library.signals] = topBarObject.InputBegan:Connect(function(input)
+	library.signals[1 + #library.signals] = topBarObject.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then
+			return
+		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			dragStart = input.Position
@@ -2614,7 +2617,7 @@ function library:CreateWindow(options, ...)
 					keybindList.VerticalAlignment = Enum.VerticalAlignment.Center
 					keybindButton.Name = "keybindButton"
 					keybindButton.Parent = keybindPositioner
-					keybindButton.Active = false
+					keybindButton.Active = true
 					keybindButton.BackgroundColor3 = Color3.new(1, 1, 1)
 					keybindButton.BackgroundTransparency = 1
 					keybindButton.Position = UDim2.fromScale(0.598130822, 0.184210524)
@@ -3694,7 +3697,7 @@ function library:CreateWindow(options, ...)
 				keybindList.VerticalAlignment = Enum.VerticalAlignment.Center
 				keybindButton.Name = "keybindButton"
 				keybindButton.Parent = keybindPositioner
-				keybindButton.Active = false
+				keybindButton.Active = true
 				keybindButton.BackgroundColor3 = Color3.new(1, 1, 1)
 				keybindButton.BackgroundTransparency = 1
 				keybindButton.Position = UDim2.fromScale(0.598130822, 0.184210524)
