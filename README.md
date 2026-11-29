@@ -38,7 +38,7 @@ Both columns are ScrollingFrames with a computed CanvasSize, so the shorter wind
 - Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. Releasing anywhere ends the drag and the window stops moving with it.
 - Slider textbox: shown on every slider by default, and still accepts typing. Pass `Textbox = false` on a slider to hide it.
 - Colorpicker: opens in the middle of the screen instead of under the row, floats above the window, and drags by the 16px title bar. It re-centers every time it is opened, stays inside the screen edges while dragged, and hides with the window (hold key).
-- Dropdown: the option list was parented inside the section, which sits in a scrolling frame, so at 300px tall it was clipped the moment it opened and the row looked dead. It is now parented to the tab layer, anchored under its own row, flipped above the row when there is no room below, and with six or more options it gets a capped height with its own scroll instead of staying one row tall. Clicking the row or the arrow opens it.
+- Dropdown: rebuilt. The row is a full-width button, so a click anywhere on it opens the list, and the list itself is drawn in its own overlay above the window instead of inside the section's scrolling frame, anchored under the row, flipped up when there is no room below, capped at eight visible options with a scrollbar, and closed by picking (single), clicking the row again, clicking outside, or opening another dropdown. One implementation serves both modes.
 - Colorpicker picking: the saturation/value square and the hue bar were ImageLabels with `Active` off, so their input never fired. Both are active now and also hit tested from `UserInputService`, so clicking or dragging either one moves the selector and updates the color, mouse or touch. Releasing anywhere stops the drag.
 
 ## API
@@ -534,6 +534,21 @@ Callback = function(Value, OldValue) print(table.concat(Value, ", ")) end
 ```
 
 `AddMultiDropdown` is `AddDropdown` with `MultiSelect = true`, so the same options work: `List`, `Value`, `Callback`, `Flag`, `Location`, `Sort`, `ItemAdded`, `ItemRemoved`, `ItemChanged`, `ItemsCleared`.
+
+Both APIs run the same builder, so the mode only depends on the option:
+
+```lua
+Section:AddDropdown({
+Name = "Targets",
+Flag = "Targets",
+List = {"Head", "Torso", "Left Arm", "Right Arm"},
+MultiSelect = true,
+Value = {"Head"},
+Callback = function(Value) print(table.concat(Value, ", ")) end
+})
+```
+
+Methods on either one: `:Set(value)`, `:Get()`, `:UpdateList(list, updateValues)`, `:AddOption(value)`, `:RemoveOption(value)`, `:GetOptions()`, `:GetActiveValues()`, `:Reset()`, `:Remove()`. Single mode stores one value, multi mode stores a table, and the row shows the picks joined with `, `.
 
 ## Settings tab
 
