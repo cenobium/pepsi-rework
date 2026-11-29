@@ -7674,18 +7674,45 @@ function library:CreateWindow(options, ...)
 				local env = (type(getgenv) == "function" and getgenv()) or _G
 				return (env and env[name]) or _G[name]
 			end
-			local configFolder = "./arme Lib/" .. tostring(library.WorkspaceName or "Unnamed Workspace") .. "/SaveManager"
+			local configFolder = "arme Lib/" .. tostring(library.WorkspaceName or "Unnamed Workspace") .. "/SaveManager"
 			local currentName = "Config"
 			local configDropdown
+			local knownNames = {}
+			local function normalizeName(name)
+				name = tostring(name or "")
+				name = name:gsub("^%s+", "")
+				name = name:gsub("%s+$", "")
+				return name
+			end
+			local function configName()
+				local selected = normalizeName(library_flags["__SaveManager.List"])
+				if selected == "No config selected" then
+					selected = ""
+				end
+				local box = library.elements["__SaveManager.Name"]
+				local live = box and ((box.Instance and box.Instance.Text) or (box.Get and box.Get()))
+				live = normalizeName(live)
+				if live ~= "" and live ~= "Empty Text" then
+					return live
+				end
+				if selected ~= "" then
+					return selected
+				end
+				return normalizeName(currentName)
+			end
 			local function buildFolder()
 				local makefolder, isfolder = envfn("makefolder"), envfn("isfolder")
-				if not makefolder or not isfolder then
+				if not makefolder then
 					return false, "executor has no file API"
 				end
-				if not isfolder(configFolder) then
-					local ok, err = pcall(makefolder, configFolder)
-					if not ok then
-						return false, tostring(err)
+				local built = ""
+				for part in tostring(configFolder):gmatch("[^/\\]+") do
+					built = (built == "" and part) or (built .. "/" .. part)
+					if not (isfolder and isfolder(built)) then
+						local ok = pcall(makefolder, built)
+						if not ok and not (isfolder and isfolder(built)) then
+							return false, "could not create " .. built
+						end
 					end
 				end
 				return true
@@ -7699,7 +7726,7 @@ function library:CreateWindow(options, ...)
 				elseif typ == "table" then
 					local list = {}
 					for index = 1, #value do
-						list[index] = tostring(value[index])
+						list[index] = value[index]
 					end
 					return {__t = "table", v = list}
 				end
@@ -7738,25 +7765,62 @@ function library:CreateWindow(options, ...)
 			end
 			local function listConfigs()
 				local listfiles = envfn("listfiles")
-				if not listfiles then
-					return {}
-				end
-				local ok, files = pcall(listfiles, configFolder)
-				if not ok or type(files) ~= "table" then
-					return {}
-				end
-				local names = {}
-				for _, path in next, files do
-					local name = tostring(path):match("([^/\\]+)%.json$")
-					if name then
-						names[1 + #names] = name
+				local names, paths = {}, {}
+				if listfiles then
+					local ok, files = pcall(listfiles, configFolder)
+					if not ok or type(files) ~= "table" then
+						ok, files = pcall(listfiles, "./" .. configFolder)
+					end
+					if ok and type(files) == "table" then
+						for _, path in next, files do
+							path = tostring(path)
+							local name = path:match("([^/\\]+)%.json$")
+							if name then
+								names[name] = true
+								paths[name] = path
+							end
+						end
 					end
 				end
-				table.sort(names)
-				return names
+				for name in next, knownNames do
+					names[name] = true
+				end
+				local sorted = {}
+				for name in next, names do
+					sorted[1 + #sorted] = name
+				end
+				table.sort(sorted)
+				return sorted, paths
+			end
+			local function pathFor(name)
+				local _, paths = listConfigs()
+				return paths[name] or (configFolder .. "/" .. name .. ".json")
+			end
+			local function readConfig(name)
+				local readfile = envfn("readfile")
+				if not readfile then
+					return false, "readfile is unavailable"
+				end
+				local _, paths = listConfigs()
+				local candidates = {}
+				if paths[name] then
+					candidates[1 + #candidates] = paths[name]
+				end
+				candidates[1 + #candidates] = configFolder .. "/" .. name .. ".json"
+				candidates[1 + #candidates] = "./" .. configFolder .. "/" .. name .. ".json"
+				for _, path in next, candidates do
+					local ok, content = pcall(readfile, path)
+					if ok and type(content) == "string" and #content > 1 then
+						return true, content
+					end
+				end
+				return false, "config file not found"
+			end
+			local function hasConfig(name)
+				return name ~= "" and readConfig(name) and true or false
 			end
 			local function saveConfig(name)
-				name = tostring(name or "")
+				name = normalizeName(name)
 				if name:gsub("[%s%p]", "") == "" then
 					return false, "enter a config name"
 				end
@@ -7772,68 +7836,84 @@ function library:CreateWindow(options, ...)
 					return false, "writefile is unavailable"
 				end
 				local good, content = JSONEncode(collectFlags())
-				if not good or not content then
+				if not good or type(content) ~= "string" then
 					return false, "could not encode the config"
 				end
 				local ok, writeError = pcall(writefile, configFolder .. "/" .. name .. ".json", content)
 				if not ok then
 					return false, tostring(writeError)
 				end
-				currentName = name
+				currentName, knownNames[name] = name, true
+				local readable = readConfig(name)
+				if not readable then
+					return false, "saved, but it cannot be read back"
+				end
 				return true
 			end
 			local function loadConfig(name)
-				name = tostring(name or "")
+				name = normalizeName(name)
 				if name == "" then
 					return false, "select a config first"
 				end
-				local readfile, isfile = envfn("readfile"), envfn("isfile")
-				local path = configFolder .. "/" .. name .. ".json"
-				if not readfile or not isfile or not isfile(path) then
-					return false, "config file not found"
-				end
-				local ok, content = pcall(readfile, path)
-				if not ok or not content then
-					return false, "could not read the config"
+				local ok, content = readConfig(name)
+				if not ok then
+					return false, content
 				end
 				local good, decoded = JSONDecode(content)
 				if not good or type(decoded) ~= "table" then
 					return false, "config file is not valid"
 				end
-				local failures = {}
+				local applied, failures = 0, {}
 				for flag, data in next, decoded do
 					local element = library.elements[flag]
-					if element and element.Set then
-						local value = decodeValue(data)
-						if value ~= nil then
-							local applied = pcall(element.Set, element, value)
-							if not applied then
-								failures[1 + #failures] = tostring(flag)
-							end
+					local value = decodeValue(data)
+					if value ~= nil and element then
+						local okSet
+						if element.Set then
+							okSet = pcall(element.Set, element, value)
+						elseif element.RawSet then
+							okSet = pcall(element.RawSet, element, value)
+						else
+							library_flags[flag] = value
+							okSet = true
+						end
+						if okSet then
+							applied = applied + 1
+						else
+							failures[1 + #failures] = tostring(flag)
 						end
 					end
 				end
-				if #failures > 0 then
-					return false, "failed: " .. table.concat(failures, ", ")
+				if applied == 0 then
+					if #failures > 0 then
+						return false, "failed: " .. table.concat(failures, ", ")
+					end
+					return false, "config has no values"
 				end
-				currentName = name
+				if #failures > 0 then
+					warn("[SaveManager] could not apply: " .. table.concat(failures, ", "))
+				end
+				currentName, knownNames[name] = name, true
 				return true
 			end
 			local function deleteConfig(name)
-				name = tostring(name or "")
-				local delfile, isfile = envfn("delfile"), envfn("isfile")
+				name = normalizeName(name)
+				if name == "" then
+					return false, "select a config first"
+				end
+				local delfile = envfn("delfile") or envfn("removefile")
 				if not delfile then
-					delfile = envfn("removefile")
+					return false, "executor has no file API"
 				end
-				local path = configFolder .. "/" .. name .. ".json"
-				if not delfile or not isfile or not isfile(path) then
-					return false, "config file not found"
+				local candidates = {pathFor(name), "./" .. configFolder .. "/" .. name .. ".json"}
+				for _, path in next, candidates do
+					local ok = pcall(delfile, path)
+					if ok then
+						knownNames[name] = nil
+						return true
+					end
 				end
-				local ok, err = pcall(delfile, path)
-				if not ok then
-					return false, tostring(err)
-				end
-				return true
+				return false, "config file not found"
 			end
 			local function visibleConfigs()
 				local names = listConfigs()
@@ -7851,6 +7931,7 @@ function library:CreateWindow(options, ...)
 				if ok then
 					library:Notify(text, 3)
 				else
+					warn("[SaveManager] " .. tostring(err or "failed"))
 					library:Notify(tostring(err or "failed"), 4)
 				end
 			end
@@ -7872,32 +7953,65 @@ function library:CreateWindow(options, ...)
 				Flag = "__SaveManager.List",
 				List = visibleConfigs(),
 				Callback = function(value)
-					if value and value ~= "No config selected" then
-						currentName = tostring(value)
+					value = normalizeName(value)
+					if value ~= "" and value ~= "No config selected" then
+						currentName = value
+						pcall(function()
+							local box = library.elements["__SaveManager.Name"]
+							if box and box.Set then
+								box:Set(value)
+							end
+						end)
 					end
 				end
 			})
 			settingssection:AddButton({
 				Name = "Save Config",
 				Callback = function()
-					local ok, err = saveConfig(currentName)
+					local name = configName()
+					currentName = name
+					local ok, err = saveConfig(name)
 					refreshList()
-					report(ok, err, "Saved " .. tostring(currentName))
+					if ok then
+						currentName = name
+						pcall(function()
+							configDropdown:Set(name)
+						end)
+					end
+					report(ok, err, "Saved " .. name)
 				end
 			})
 			settingssection:AddButton({
 				Name = "Load Config",
 				Callback = function()
-					local ok, err = loadConfig(currentName)
-					report(ok, err, "Loaded " .. tostring(currentName))
+					local name = configName()
+					local selected = normalizeName(library_flags["__SaveManager.List"])
+					if selected == "No config selected" then
+						selected = ""
+					end
+					if not hasConfig(name) and selected ~= "" and selected ~= name and hasConfig(selected) then
+						name = selected
+					end
+					local ok, err = loadConfig(name)
+					if ok then
+						currentName = name
+						pcall(function()
+							local box = library.elements["__SaveManager.Name"]
+							if box and box.Set then
+								box:Set(name)
+							end
+						end)
+					end
+					report(ok, err, "Loaded " .. tostring(name))
 				end
 			})
 			settingssection:AddButton({
 				Name = "Delete Config",
 				Callback = function()
-					local ok, err = deleteConfig(currentName)
+					local name = configName()
+					local ok, err = deleteConfig(name)
 					refreshList()
-					report(ok, err, "Deleted " .. tostring(currentName))
+					report(ok, err, "Deleted " .. tostring(name))
 				end
 			})
 			settingssection:AddButton({
