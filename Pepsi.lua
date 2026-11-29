@@ -2148,6 +2148,9 @@ function library:CreateWindow(options, ...)
 			elseif keyCode.KeyCode == library.configuration.hideKeybind then
 				if not lasthidebing or ((os_clock() - lasthidebing) > 12) then
 					main.Visible = not main.Visible
+					if library.colorpicker and library.openColorpicker then
+						library.openColorpicker.Visible = main.Visible
+					end
 				end
 				lasthidebing = nil
 			end
@@ -4277,27 +4280,53 @@ function library:CreateWindow(options, ...)
 					end
 					last_val = sliderValue
 				end
-				library.signals[1 + #library.signals] = newSlider.InputBegan:Connect(function(input)
-					if not library.colorpicker and input.UserInputType == Enum.UserInputType.MouseButton1 then
-						sliderDragging = true
-						isDraggingSomething = true
+				newSlider.Active = true
+				slider.Active = true
+				sliderInner.Active = true
+				local function slideBegin(input)
+					if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+						return
 					end
-				end)
-				library.signals[1 + #library.signals] = newSlider.InputEnded:Connect(function(input)
-					if not library.colorpicker and input.UserInputType == Enum.UserInputType.MouseButton1 then
+					if sliderDragging then
+						return
+					end
+					sliderDragging = true
+					isDraggingSomething = true
+					sliding(input, sliderInner, sliderColored)
+				end
+				local function slideEnd(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						sliderDragging = false
 						isDraggingSomething = false
 					end
+				end
+				library.signals[1 + #library.signals] = userInputService.InputBegan:Connect(function(input)
+					if library.colorpicker or submenuOpen then
+						return
+					end
+					if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+						return
+					end
+					local pos, size, point = slider.AbsolutePosition, slider.AbsoluteSize, input.Position
+					if point.X >= pos.X and point.X <= pos.X + size.X and point.Y >= pos.Y and point.Y <= pos.Y + size.Y then
+						slideBegin(input)
+					end
 				end)
-				library.signals[1 + #library.signals] = newSlider.InputBegan:Connect(function(input)
-					if not library.colorpicker and not isDraggingSomething and input.UserInputType == Enum.UserInputType.MouseButton1 then
-						isDraggingSomething = true
+				library.signals[1 + #library.signals] = slider.InputBegan:Connect(slideBegin)
+				library.signals[1 + #library.signals] = sliderInner.InputBegan:Connect(slideBegin)
+				library.signals[1 + #library.signals] = newSlider.InputBegan:Connect(slideBegin)
+				library.signals[1 + #library.signals] = slider.InputEnded:Connect(slideEnd)
+				library.signals[1 + #library.signals] = sliderInner.InputEnded:Connect(slideEnd)
+				library.signals[1 + #library.signals] = newSlider.InputEnded:Connect(slideEnd)
+				library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
+					if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 						sliding(input, sliderInner, sliderColored)
 					end
 				end)
-				library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
-					if not library.colorpicker and sliderDragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-						sliding(input, sliderInner, sliderColored)
+				library.signals[1 + #library.signals] = userInputService.InputEnded:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						sliderDragging = false
+						isDraggingSomething = false
 					end
 				end)
 				local default = library_flags[flagName]
@@ -6702,6 +6731,8 @@ function library:CreateWindow(options, ...)
 				local colorPickerButton = Instance_new("TextButton")
 				local colorPickerHolderFrame = Instance_new("ImageLabel")
 				local colorPickerHolderInner = Instance_new("ImageLabel")
+				local colorPickerDragBar = nil
+				local centerColorPicker = nil
 				local color = Instance_new("ImageLabel")
 				local selectorColor = Instance_new("Frame")
 				local hue = Instance_new("ImageLabel")
@@ -6813,42 +6844,85 @@ function library:CreateWindow(options, ...)
 					if submenuOpen == colorPicker or submenuOpen == nil then
 						colorPickerEnabled = not colorPickerEnabled
 						library.colorpicker = colorPickerEnabled
+						library.openColorpicker = colorPickerEnabled and colorPickerHolderFrame or nil
+						if colorPickerEnabled and centerColorPicker then
+							centerColorPicker()
+						end
 						colorPickerHolderFrame.Visible = colorPickerEnabled
 						if colorPickerEnabled then
-							for _, v in next, colorpickerconflicts do
-								v.Visible = false
-							end
 							submenuOpen = colorPicker
 							newColorPicker.ZIndex = 2
-							newSection.ZIndex = 100 + newSection.ZIndex
 							colorPickerButton.BorderColor3 = library.colors.main
 							colored_colorPickerButton_BorderColor3[3] = "main"
 							UpdateColorPicker()
 						else
-							for _, v in next, colorpickerconflicts do
-								v.Visible = true
-							end
 							submenuOpen = nil
 							newColorPicker.ZIndex = 0
-							newSection.ZIndex = newSection.ZIndex - 100
 							colorPickerButton.BorderColor3 = library.colors.elementBorder
 							colored_colorPickerButton_BorderColor3[3] = "elementBorder"
 						end
 					end
 				end)
 				colorPickerHolderFrame.Name = "colorPickerHolderFrame"
-				colorPickerHolderFrame.Parent = newColorPicker
+				colorPickerHolderFrame.Parent = pepsiLibrary
+				colorPickerHolderFrame.ZIndex = 50
+				colorPickerHolderFrame.AnchorPoint = Vector2.new(0, 0)
 				colorPickerHolderFrame.Active = true
 				colorPickerHolderFrame.BackgroundColor3 = library.colors.topGradient
 				colored[1 + #colored] = {colorPickerHolderFrame, "BackgroundColor3", "topGradient"}
 				colorPickerHolderFrame.BorderColor3 = library.colors.elementBorder
 				colored[1 + #colored] = {colorPickerHolderFrame, "BorderColor3", "elementBorder"}
 				colorPickerHolderFrame.Selectable = true
-				colorPickerHolderFrame.Position = UDim2.fromScale(0.025, 1.012)
 				colorPickerHolderFrame.Size = UDim2.fromOffset(206, 250)
-				if math.ceil(colorPickerHolderFrame.AbsolutePosition.Y + colorPickerHolderFrame.AbsoluteSize.Y) > floor(newTabHolder.AbsoluteSize.Y + newTabHolder.AbsolutePosition.Y) then
-					colorPickerHolderFrame.Position = UDim2.new(0.025, 0, 1.012, -colorPickerHolderFrame.AbsoluteSize.Y - colorPickerButton.AbsoluteSize.Y - 2)
+				local cpWidth, cpHeight = 206, 250
+				centerColorPicker = function()
+					local area = pepsiLibrary.AbsoluteSize
+					colorPickerHolderFrame.Position = UDim2.fromOffset(
+						math.clamp(math.floor((area.X - cpWidth) / 2), 0, math.max(0, area.X - cpWidth)),
+						math.clamp(math.floor((area.Y - cpHeight) / 2), 0, math.max(0, area.Y - cpHeight))
+					)
 				end
+				centerColorPicker()
+				colorPickerDragBar = Instance_new("TextLabel")
+				colorPickerDragBar.Name = "colorPickerDragBar"
+				colorPickerDragBar.Parent = colorPickerHolderFrame
+				colorPickerDragBar.BackgroundColor3 = library.colors.topGradient
+				colored[1 + #colored] = {colorPickerDragBar, "BackgroundColor3", "topGradient"}
+				colorPickerDragBar.BorderColor3 = library.colors.elementBorder
+				colored[1 + #colored] = {colorPickerDragBar, "BorderColor3", "elementBorder"}
+				colorPickerDragBar.Position = UDim2.fromOffset(0, -16)
+				colorPickerDragBar.Size = UDim2.fromOffset(cpWidth, 16)
+				colorPickerDragBar.ZIndex = 2
+				colorPickerDragBar.Active = true
+				colorPickerDragBar.Font = Enum.Font.Code
+				colorPickerDragBar.Text = "  " .. tostring(colorPickerName)
+				colorPickerDragBar.TextSize = 12
+				colorPickerDragBar.TextColor3 = library.colors.section
+				colored[1 + #colored] = {colorPickerDragBar, "TextColor3", "section"}
+				colorPickerDragBar.TextXAlignment = Enum.TextXAlignment.Left
+				local cpDragging, cpDragStart, cpStartPos = false, nil, nil
+				library.signals[1 + #library.signals] = colorPickerDragBar.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						cpDragging = true
+						cpDragStart = input.Position
+						cpStartPos = colorPickerHolderFrame.Position
+					end
+				end)
+				library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
+					if cpDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+						local delta = input.Position - cpDragStart
+						local area = pepsiLibrary.AbsoluteSize
+						colorPickerHolderFrame.Position = UDim2.fromOffset(
+							math.clamp(math.floor(cpStartPos.X.Offset + delta.X), 0, math.max(0, area.X - cpWidth)),
+							math.clamp(math.floor(cpStartPos.Y.Offset + delta.Y), 0, math.max(0, area.Y - cpHeight))
+						)
+					end
+				end)
+				library.signals[1 + #library.signals] = userInputService.InputEnded:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						cpDragging = false
+					end
+				end)
 				colorPickerHolderFrame.Visible = false
 				colorPickerHolderFrame.Image = "rbxassetid://2454009026"
 				colorPickerHolderFrame.ImageColor3 = library.colors.bottomGradient
