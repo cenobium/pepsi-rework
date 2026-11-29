@@ -4871,6 +4871,17 @@ function library:CreateWindow(options, ...)
 								end
 							end
 							AddOptions(list, f)
+							dropdownHolderFrame.Parent = newTabHolder
+							dropdownHolderFrame.ZIndex = 100
+							do
+								local holderHeight = dropdownHolderFrame.AbsoluteSize.Y
+								local rowTop = dropdown.AbsolutePosition.Y - newTabHolder.AbsolutePosition.Y
+								local holderY = rowTop + dropdown.AbsoluteSize.Y + 2
+								if (holderY + holderHeight) > newTabHolder.AbsoluteSize.Y then
+									holderY = math.max(0, rowTop - holderHeight - 2)
+								end
+								dropdownHolderFrame.Position = UDim2.fromOffset(dropdown.AbsolutePosition.X - newTabHolder.AbsolutePosition.X, holderY)
+							end
 							submenuOpen = dropdown
 							dropdownToggle.Rotation = 270
 							restorezindex[newSection] = restorezindex[newSection] or newSection.ZIndex
@@ -7658,6 +7669,13 @@ function library:CreateWindow(options, ...)
 		for _, v in next, daaata do
 			designerelements[v[2]] = v[3][v[1]](v[3], v[4])
 		end
+		designerelements["__Designer.SaveManager"] = settingssection:AddPersistence({
+			Name = "Save Manager",
+			Flag = "__Designer.SaveManager",
+			Flags = true,
+			Suffix = "Config",
+			Workspace = library.WorkspaceName or "Unnamed Workspace"
+		})
 		designerelements["__Designer.Textbox.WorkspaceName"]:Set(library.WorkspaceName or "Unnamed Workspace")
 		for k, v in next, elements do
 			if v and k and string.sub(k, 1, 11) == "__Designer." and v.Type and v.Type ~= "Persistence" then
