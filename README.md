@@ -33,6 +33,11 @@ Upstream was `500, 545`. Rows that were fixed at `206 / 215 / 214 / 170 / 156` a
 
 Both columns are ScrollingFrames with a computed CanvasSize, so the shorter window scrolls instead of clipping content.
 
+## Fixes on top of upstream
+
+- Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. The textbox still works and stays in sync.
+- Colorpicker: opens in the middle of the screen instead of under the row, floats above the window, and drags by the 16px title bar. It re-centers every time it is opened, stays inside the screen edges while dragged, and hides with the window (hold key).
+
 ## API
 
 ```text
