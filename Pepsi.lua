@@ -6245,15 +6245,17 @@ function library:CreateWindow(options, ...)
 						dat = t
 					end
 					local lastv = library_flags[flagName]
-					if not lastv or selectedOption ~= lastv then
-						if lastv and type(lastv) == "table" then
-							selectedOption = library_flags[flagName]
+					if lastv == nil then
+						library_flags[flagName] = selectedOption
+					elseif selectedOption ~= lastv then
+						if type(lastv) == "table" then
+							selectedOption = lastv
 						else
 							library_flags[flagName] = selectedOption
 						end
 						warn("Attempting to use new table for", flagName, " Please use :Set(), as setting through flags table may cause errors", debug.traceback(""))
-						lastv = library_flags[flagName]
 					end
+					lastv = library_flags[flagName]
 					local cloned = {unpack(selectedOption)}
 					if not dat then
 						if #selectedOption ~= 0 then
