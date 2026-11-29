@@ -1,15 +1,15 @@
-# Pepsi 560
+# arme 560
 
-Pepsi's UI Library v0.36, resized to a 560x300 window. Same source, same theme, same controls, same API.
+arme UI, the v0.36 library at a 560x300 window. Same theme, same controls, same API.
 
 ## Files
 
 | File | Content |
 | --- | --- |
-| `Pepsi.lua` | library, upstream source |
+| `Pepsi.lua` | library source |
 | `Example.lua` | showcase |
 | `README.md` | this file, API below |
-| `assets/preview.png` | upstream preview |
+| `assets/preview.png` | preview |
 
 ## Load
 
@@ -29,11 +29,11 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/cenobium/pepsi-rework
 main.Size = UDim2.fromOffset(560, 300)
 ```
 
-Upstream was `500, 545`. Rows that were fixed at `206 / 215 / 214 / 170 / 156` are expressed as the same fractions of the section width, so the controls fill the wider column instead of leaving a gap. Fractions use a 223 wide section as the reference: `206 / 223 = 0.9237668`, `215 / 223 = 0.9641256`, `214 / 223 = 0.9596413`, `170 / 223 = 0.7623318`, `156 / 223 = 0.6995516`. At the original 500 width the pixels land where they did before.
+The original window was `500, 545`. Rows that were fixed at `206 / 215 / 214 / 170 / 156` are expressed as the same fractions of the section width, so the controls fill the wider column instead of leaving a gap. Fractions use a 223 wide section as the reference: `206 / 223 = 0.9237668`, `215 / 223 = 0.9641256`, `214 / 223 = 0.9596413`, `170 / 223 = 0.7623318`, `156 / 223 = 0.6995516`. At the original 500 width the pixels land where they did before.
 
 Both columns are ScrollingFrames with a computed CanvasSize, so the shorter window scrolls instead of clipping content.
 
-## Fixes on top of upstream
+## Changes
 
 - Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. Releasing anywhere ends the drag and the window stops moving with it.
 - Slider textbox: shown on every slider by default, and still accepts typing. Pass `Textbox = false` on a slider to hide it.
@@ -504,6 +504,41 @@ Instance_new: Function (Class, Parent) // Automatically protects instances with 
 ]
 ```
 
-## Upstream
+## Dropdown
 
-Pepsi's UI Library by ThisIsPepsi and Unidentified, from `Eazvy/UILibs`, `Librarys/Pepsi`, distributed as Roblox model `7657867786`.
+Single choice, one value in the flag:
+
+```lua
+Section:AddDropdown({
+Name = "Body Part",
+Flag = "BodyPart",
+List = {"Head", "Torso", "Left Arm", "Right Arm"},
+Value = "Head",
+Callback = function(Value, OldValue) print(Value, OldValue) end
+})
+```
+
+## Multi dropdown
+
+Any number of choices, the flag holds a table and the row shows the picks separated by commas:
+
+```lua
+Section:AddMultiDropdown({
+Name = "Body Parts",
+Flag = "BodyParts",
+List = {"Head", "Torso", "Left Arm", "Right Arm"},
+Value = {"Head", "Torso"},
+Callback = function(Value, OldValue) print(table.concat(Value, ", ")) end
+})
+```
+
+`AddMultiDropdown` is `AddDropdown` with `MultiSelect = true`, so the same options work: `List`, `Value`, `Callback`, `Flag`, `Location`, `Sort`, `ItemAdded`, `ItemRemoved`, `ItemChanged`, `ItemsCleared`.
+
+## Notifications
+
+The notification card is built from the library's own elements: accent bar, border, close button, hover to pause. Plain text and an optional duration are enough, or pass the full table.
+
+```lua
+library:Notify("Config saved", 5)
+library:Notify({Text = "Loaded", Time = 3, Paused = true})
+```
