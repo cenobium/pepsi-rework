@@ -6043,52 +6043,58 @@ function library:CreateWindow(options, ...)
 			sectionFunctions.SL = sectionFunctions.AddPersistence
 			function sectionFunctions:AddDropdown(options, ...)
 				options = (options and type(options) == "string" and resolvevararg("Dropdown", options, ...)) or options
-				local dropdownName, listt, val, callback, flagName = assert(options.Name, "Missing Name for new searchbox."), assert(options.List, "Missing List for new searchbox."), options.Value, options.Callback, options.Flag or (function()
+				if not options then
+					options = {}
+				end
+				local dropdownName, listt, val, callback, flagName = assert(options.Name, "Missing Name for new dropdown."), assert(options.List, "Missing List for new dropdown."), options.Value, options.Callback, options.Flag or (function()
 					library.unnameddropdown = 1 + (library.unnameddropdown or 0)
 					return "Dropdown" .. tostring(library.unnameddropdown)
 				end)()
 				if elements[flagName] ~= nil then
 					warn(debug.traceback("Warning! Re-used flag '" .. flagName .. "'", 3))
 				end
-				local newDropdown = Instance_new("Frame")
-				local dropdown = Instance_new("ImageLabel")
-				local dropdownInner = Instance_new("ImageLabel")
-				local dropdownToggle = Instance_new("ImageButton")
-				local dropdownSelection = Instance_new("TextLabel")
-				local dropdownHeadline = Instance_new("TextLabel")
-				local dropdownHolderFrame = Instance_new("ImageLabel")
-				local dropdownHolderInner = Instance_new("ImageLabel")
-				local realDropdownHolder = Instance_new("ScrollingFrame")
-				local realDropdownHolderList = Instance_new("UIListLayout")
-				local dropdownEnabled = false
 				local multiselect = options.MultiSelect or options.Multi or options.Multiple
 				local addcallback = options.ItemAdded or options.AddedCallback
 				local delcallback = options.ItemRemoved or options.RemovedCallback
-				local clrcallback = options.ItemsCleared or options.ClearedCallback
-				local modcallback = options.ItemChanged or options.ChangedCallback
-				local blankstring = not multiselect and (options.BlankValue or options.NoValueString or options.Nothing)
-				local resolvelist = getresolver(listt, options.Filter, options.Method)
-				local list = resolvelist()
-				if next(list) then
-				else
-					local EmptyVal = options.EmptyValue
-					if EmptyVal ~= nil then
-						table.insert(list, 1, EmptyVal)
+				local blankstring = (not multiselect) and (options.BlankValue or options.NoValueString or options.Nothing)
+				local multiblank = tostring((type(multiselect) == "string" and multiselect) or blankstring or "Select Item(s)")
+				local resolver = getresolver(listt, options.Filter, options.Method)
+				local dynamicList = type(listt) == "function"
+				local Options, selected, opening = {}, nil, false
+				local outsideConnection, closeSelf, choose, display
+				local function pull()
+					local names = resolver() or {}
+					Options = {}
+					for index = 1, #names do
+						Options[index] = names[index]
 					end
+					if options.EmptyValue ~= nil and #Options == 0 then
+						Options[1] = options.EmptyValue
+					end
+					return Options
 				end
-				local selectedOption = list[1]
-				local passed_multiselect = multiselect and type(multiselect)
-				if blankstring and val == nil then
-					val = blankstring
+				pull()
+				if multiselect then
+					selected = {}
+					if type(val) == "table" then
+						for index = 1, #val do
+							selected[index] = val[index]
+						end
+					elseif val ~= nil then
+						selected[1] = val
+					end
+					library_flags[flagName] = selected
+				else
+					selected = val or blankstring or Options[1]
+					library_flags[flagName] = selected
 				end
-				if val ~= nil then
-					selectedOption = val
-				end
-				if multiselect and (not selectedOption or type(selectedOption) ~= "table") then
-					selectedOption = {}
-				end
-				local selectedObjects = {}
-				local optionCount = 0
+
+				local newDropdown = Instance_new("Frame")
+				local dropdown = Instance_new("ImageLabel")
+				local dropdownInner = Instance_new("ImageLabel")
+				local dropdownToggle = Instance_new("ImageLabel")
+				local dropdownSelection = Instance_new("TextLabel")
+				local dropdownHeadline = Instance_new("TextLabel")
 				newDropdown.Name = "newDropdown"
 				newDropdown.Parent = sectionHolder
 				newDropdown.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -6111,21 +6117,18 @@ function library:CreateWindow(options, ...)
 				colored[1 + #colored] = colored_dropdown_ImageColor3
 				dropdownInner.Name = "dropdownInner"
 				dropdownInner.Parent = dropdown
-				dropdownInner.Active = true
 				dropdownInner.AnchorPoint = Vector2.new(0.5, 0.5)
 				dropdownInner.BackgroundColor3 = library.colors.topGradient
 				colored[1 + #colored] = {dropdownInner, "BackgroundColor3", "topGradient"}
 				dropdownInner.BorderColor3 = library.colors.elementBorder
 				colored[1 + #colored] = {dropdownInner, "BorderColor3", "elementBorder"}
 				dropdownInner.Position = UDim2.fromScale(0.5, 0.5)
-				dropdownInner.Selectable = true
 				dropdownInner.Size = UDim2.new(1, -4, 1, -4)
 				dropdownInner.Image = "rbxassetid://2454009026"
 				dropdownInner.ImageColor3 = library.colors.bottomGradient
 				colored[1 + #colored] = {dropdownInner, "ImageColor3", "bottomGradient"}
 				dropdownToggle.Name = "dropdownToggle"
 				dropdownToggle.Parent = dropdown
-				dropdownToggle.BackgroundColor3 = Color3.new(1, 1, 1)
 				dropdownToggle.BackgroundTransparency = 1
 				dropdownToggle.Position = UDim2.fromScale(0.9, 0.17)
 				dropdownToggle.Rotation = 90
@@ -6135,15 +6138,11 @@ function library:CreateWindow(options, ...)
 				dropdownToggle.ImageColor3 = Color3.fromRGB(171, 171, 171)
 				dropdownSelection.Name = "dropdownSelection"
 				dropdownSelection.Parent = dropdown
-				dropdownSelection.Active = true
-				dropdownSelection.BackgroundColor3 = Color3.new(1, 1, 1)
 				dropdownSelection.BackgroundTransparency = 1
 				dropdownSelection.Position = UDim2.new(0.0295)
-				dropdownSelection.Selectable = true
 				dropdownSelection.Size = UDim2.fromScale(0.97, 1)
 				dropdownSelection.ZIndex = 5
 				dropdownSelection.Font = Enum.Font.Code
-				dropdownSelection.Text = (passed_multiselect == "string" and multiselect) or (multiselect and tostring(blankstring or "Select Item(s)")) or (selectedOption and tostring(selectedOption)) or tostring(blankstring or "No Blank String")
 				dropdownSelection.TextColor3 = library.colors.otherElementText
 				colored[1 + #colored] = {dropdownSelection, "TextColor3", "otherElementText"}
 				dropdownSelection.TextSize = 14
@@ -6151,488 +6150,275 @@ function library:CreateWindow(options, ...)
 				dropdownSelection.TextXAlignment = Enum.TextXAlignment.Left
 				dropdownHeadline.Name = "dropdownHeadline"
 				dropdownHeadline.Parent = newDropdown
-				dropdownHeadline.BackgroundColor3 = Color3.new(1, 1, 1)
 				dropdownHeadline.BackgroundTransparency = 1
 				dropdownHeadline.Position = UDim2.fromScale(0.034, 0.03)
 				dropdownHeadline.Size = UDim2.fromOffset(167, 11)
 				dropdownHeadline.Font = Enum.Font.Code
-				dropdownHeadline.Text = (dropdownName and tostring(dropdownName)) or "???"
+				dropdownHeadline.Text = tostring(dropdownName or "???")
 				dropdownHeadline.TextColor3 = library.colors.elementText
 				colored[1 + #colored] = {dropdownHeadline, "TextColor3", "elementText"}
 				dropdownHeadline.TextSize = 14
 				dropdownHeadline.TextXAlignment = Enum.TextXAlignment.Left
-				dropdownHolderFrame.Name = "dropdownHolderFrame"
-				dropdownHolderFrame.Parent = newDropdown
-				dropdownHolderFrame.Active = true
-				dropdownHolderFrame.BackgroundColor3 = library.colors.topGradient
-				colored[1 + #colored] = {dropdownHolderFrame, "BackgroundColor3", "topGradient"}
-				dropdownHolderFrame.BorderColor3 = library.colors.elementBorder
-				colored[1 + #colored] = {dropdownHolderFrame, "BorderColor3", "elementBorder"}
-				dropdownHolderFrame.Position = UDim2.fromScale(0.025, 1.012)
-				dropdownHolderFrame.Selectable = true
-				dropdownHolderFrame.Size = UDim2.fromOffset(206, 22)
-				dropdownHolderFrame.Visible = false
-				dropdownHolderFrame.Image = "rbxassetid://2454009026"
-				dropdownHolderFrame.ImageColor3 = library.colors.bottomGradient
-				colored[1 + #colored] = {dropdownHolderFrame, "ImageColor3", "bottomGradient"}
-				dropdownHolderInner.Name = "dropdownHolderInner"
-				dropdownHolderInner.Parent = dropdownHolderFrame
-				dropdownHolderInner.Active = true
-				dropdownHolderInner.AnchorPoint = Vector2.new(0.5, 0.5)
-				dropdownHolderInner.BackgroundColor3 = library.colors.topGradient
-				colored[1 + #colored] = {dropdownHolderInner, "BackgroundColor3", "topGradient"}
-				dropdownHolderInner.BorderColor3 = library.colors.elementBorder
-				colored[1 + #colored] = {dropdownHolderInner, "BorderColor3", "elementBorder"}
-				dropdownHolderInner.Position = UDim2.fromScale(0.5, 0.5)
-				dropdownHolderInner.Selectable = true
-				dropdownHolderInner.Size = UDim2.new(1, -4, 1, -4)
-				dropdownHolderInner.Image = "rbxassetid://2454009026"
-				dropdownHolderInner.ImageColor3 = library.colors.bottomGradient
-				colored[1 + #colored] = {dropdownHolderInner, "ImageColor3", "bottomGradient"}
-				realDropdownHolder.Name = "realDropdownHolder"
-				realDropdownHolder.Parent = dropdownHolderInner
-				realDropdownHolder.BackgroundColor3 = Color3.new(1, 1, 1)
-				realDropdownHolder.BackgroundTransparency = 1
-				realDropdownHolder.Selectable = false
-				realDropdownHolder.Size = UDim2.fromScale(1, 1)
-				realDropdownHolder.CanvasSize = UDim2.new()
-				realDropdownHolder.ScrollBarThickness = 5
-				realDropdownHolder.ScrollingDirection = Enum.ScrollingDirection.Y
-				realDropdownHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
-				realDropdownHolder.ScrollBarImageTransparency = 0.5
-				realDropdownHolder.ScrollBarImageColor3 = library.colors.section
-				colored[1 + #colored] = {realDropdownHolder, "ScrollBarImageColor3", "section"}
-				realDropdownHolderList.Name = "realDropdownHolderList"
-				realDropdownHolderList.Parent = realDropdownHolder
-				realDropdownHolderList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-				realDropdownHolderList.SortOrder = Enum.SortOrder.LayoutOrder
-				sectionFunctions:Update()
-				local showing = false
-				local function UpdateDropdownHolder()
-					local contentHeight = realDropdownHolderList.AbsoluteContentSize.Y
-					if optionCount >= 6 then
-						realDropdownHolder.CanvasSize = UDim2.new(1, 0, 0, contentHeight + 2)
-						dropdownHolderFrame.Size = UDim2.fromOffset(206, math.min(contentHeight, 120) + 4)
-					elseif optionCount <= 5 then
-						dropdownHolderFrame.Size = UDim2.fromOffset(206, contentHeight + 4)
-					end
-				end
-				local validate = nil
-				local SetupValidation = nil
-				do
-					local Signals = {}
-					local Setup = nil
-					function SetupValidation()
-						for k, v in next, Signals do
-							v = v and v:Disconnect()
-							Signals[k] = nil
-						end
-						if options.AutoValidate and list and (typeof(list) == "Instance") then
-							local Val = library_flags[flagName] or selectedOption
-							if multiselect then
-								for _, v in next, Val do
-									Setup(v)
-								end
-							else
-								Setup(Val)
+
+				local rowButton = Instance_new("TextButton")
+				rowButton.Name = "dropdownRowButton"
+				rowButton.BackgroundTransparency = 1
+				rowButton.BorderSizePixel = 0
+				rowButton.Size = UDim2.fromScale(1, 1)
+				rowButton.Text = ""
+				rowButton.ZIndex = 8
+				rowButton.Parent = dropdown
+
+				local popup = Instance_new("Frame")
+				popup.Name = "dropdownPopup"
+				popup.BackgroundColor3 = library.colors.topGradient
+				colored[1 + #colored] = {popup, "BackgroundColor3", "topGradient"}
+				popup.BorderColor3 = library.colors.elementBorder
+				colored[1 + #colored] = {popup, "BorderColor3", "elementBorder"}
+				popup.BorderSizePixel = 1
+				popup.Size = UDim2.fromOffset(206, 22)
+				popup.Visible = false
+				local popupScroll = Instance_new("ScrollingFrame")
+				popupScroll.Name = "dropdownPopupScroll"
+				popupScroll.BackgroundTransparency = 1
+				popupScroll.BorderSizePixel = 0
+				popupScroll.Position = UDim2.fromOffset(2, 2)
+				popupScroll.Size = UDim2.new(1, -4, 1, -4)
+				popupScroll.ScrollBarThickness = 4
+				popupScroll.ScrollBarImageColor3 = library.colors.section
+				popupScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+				popupScroll.CanvasSize = UDim2.new()
+				popupScroll.Parent = popup
+				local popupList = Instance_new("UIListLayout")
+				popupList.SortOrder = Enum.SortOrder.LayoutOrder
+				popupList.Parent = popupScroll
+
+				local function isSelected(value)
+					if multiselect then
+						for index = 1, #selected do
+							if tostring(selected[index]) == tostring(value) then
+								return true
 							end
 						end
+						return false
 					end
-					local gpcs = game.GetPropertyChangedSignal
-					function Setup(v)
-						if typeof(v) == "Instance" then
-							local Signal = nil
-							Signal = gpcs(v, "Parent"):Connect(function()
-								if options.AutoValidate then
-									if list and (v.Parent ~= list) then
-										Signal = (Signal and Signal:Disconnect() and nil) or nil
-										validate()
-									end
-								else
-									for k, v in next, Signals do
-										v = v and v:Disconnect()
-										Signals[k] = nil
-									end
-								end
-							end)
+					return tostring(selected) == tostring(value)
+				end
+
+				local function refreshText()
+					if multiselect then
+						if #selected > 0 then
+							local parts = {}
+							for index = 1, #selected do
+								parts[index] = tostring(selected[index])
+							end
+							dropdownSelection.Text = table.concat(parts, ", ")
+						else
+							dropdownSelection.Text = multiblank
 						end
+					else
+						dropdownSelection.Text = tostring(selected or blankstring or "No Blank String")
 					end
 				end
-				local function refreshMultiText()
-					if not multiselect then
+				refreshText()
+
+				local function getGui()
+					local gui = library.dropdownGui
+					if gui and gui.Parent then
+						return gui
+					end
+					gui = Instance_new("ScreenGui")
+					gui.Name = "armeDropdowns"
+					gui.ResetOnSpawn = false
+					gui.IgnoreGuiInset = true
+					gui.DisplayOrder = 100
+					gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+					gui.Parent = library.MainScreenGui.Parent
+					library.dropdownGui = gui
+					return gui
+				end
+
+				local function positionPopup()
+					local gui = getGui()
+					local rowPosition, rowSize, viewport = dropdown.AbsolutePosition, dropdown.AbsoluteSize, gui.AbsoluteSize
+					local width = math.max(rowSize.X, 140)
+					local height = popup.Size.Y.Offset
+					local x = rowPosition.X
+					local y = rowPosition.Y + rowSize.Y + 3
+					if (y + height) > viewport.Y then
+						y = math.max(0, rowPosition.Y - height - 3)
+					end
+					if (x + width) > viewport.X then
+						x = math.max(0, viewport.X - width)
+					end
+					popup.Size = UDim2.fromOffset(width, height)
+					popup.Position = UDim2.fromOffset(x, y)
+				end
+
+				local function buildOptions()
+					for _, child in next, popupScroll:GetChildren() do
+						if child:IsA("TextButton") then
+							child:Destroy()
+						end
+					end
+					for index = 1, #Options do
+						local value = Options[index]
+						local chosen = isSelected(value)
+						local option = Instance_new("TextButton")
+						option.Name = "option" .. tostring(index)
+						option.BackgroundColor3 = library.colors.topGradient
+						option.BorderSizePixel = 0
+						option.LayoutOrder = index
+						option.Size = UDim2.new(1, 0, 0, 20)
+						option.Font = Enum.Font.Code
+						option.Text = (chosen and (" " .. tostring(value))) or tostring(value)
+						option.TextColor3 = (chosen and library.colors.main) or library.colors.otherElementText
+						option.TextSize = 14
+						option.TextXAlignment = Enum.TextXAlignment.Left
+						option.Parent = popupScroll
+						option.MouseButton1Click:Connect(function()
+							choose(value)
+						end)
+					end
+					popupScroll.CanvasSize = UDim2.new(0, 0, 0, #Options * 20 + 2)
+					popup.Size = UDim2.fromOffset(popup.Size.X.Offset, math.min(#Options, 8) * 20 + 4)
+				end
+
+				local function Set(first, second)
+					local value = second
+					if value == nil and not rawequal(first, nil) then
+						value = first
+					end
+					if value == nil then
+						if multiselect and options.Default ~= nil then
+							value = type(options.Default) == "table" and options.Default or {options.Default}
+						elseif not multiselect then
+							value = blankstring or Options[1]
+						end
+					end
+					local previous
+					if multiselect then
+						previous = {unpack(selected)}
+						if type(value) ~= "table" then
+							value = (value ~= nil and {value}) or {}
+						end
+						for index = #selected, 1, -1 do
+							selected[index] = nil
+						end
+						for index = 1, #value do
+							selected[index] = value[index]
+						end
+					else
+						previous = selected
+						selected = value
+					end
+					library_flags[flagName] = selected
+					if options.Location then
+						options.Location[options.LocationFlag or flagName] = selected
+					end
+					refreshText()
+					if opening then
+						buildOptions()
+						positionPopup()
+					end
+					if callback and (options.AllowDuplicateCalls or tostring(previous) ~= tostring(selected)) then
+						task.spawn(callback, selected, previous)
+					end
+					return selected
+				end
+
+				function choose(value)
+					if multiselect then
+						local found
+						for index = 1, #selected do
+							if tostring(selected[index]) == tostring(value) then
+								found = index
+								break
+							end
+						end
+						local previous = {unpack(selected)}
+						if found then
+							local removed = selected[found]
+							table.remove(selected, found)
+							if delcallback then
+								task.spawn(delcallback, removed, selected)
+							end
+						else
+							selected[1 + #selected] = value
+							if addcallback then
+								task.spawn(addcallback, value, selected)
+							end
+						end
+						library_flags[flagName] = selected
+						if options.Location then
+							options.Location[options.LocationFlag or flagName] = selected
+						end
+						refreshText()
+						buildOptions()
+						positionPopup()
+						if callback then
+							task.spawn(callback, selected, previous)
+						end
+					else
+						Set(value)
+						display(false)
+					end
+				end
+
+				function display(open)
+					if not open then
+						if not opening then
+							return
+						end
+						opening = false
+						popup.Visible = false
+						dropdownToggle.Rotation = 90
+						if outsideConnection then
+							outsideConnection:Disconnect()
+							outsideConnection = nil
+						end
+						if library.dropdownCloseCurrent == closeSelf then
+							library.dropdownCloseCurrent = nil
+						end
 						return
 					end
-					local parts = {}
-					for index = 1, #selectedOption do
-						parts[index] = tostring(selectedOption[index])
+					if opening then
+						return
 					end
-					if #parts > 0 then
-						dropdownSelection.Text = table.concat(parts, ", ")
-					elseif passed_multiselect == "string" then
-						dropdownSelection.Text = multiselect
-					else
-						dropdownSelection.Text = tostring(blankstring or "Select Item(s)")
+					if library.dropdownCloseCurrent and library.dropdownCloseCurrent ~= closeSelf then
+						library.dropdownCloseCurrent()
 					end
-				end
-				local restorezindex = {}
-				local Set = (multiselect and function(t, dat)
-					if nil == dat and t ~= nil then
-						dat = t
+					opening = true
+					if dynamicList then
+						pull()
 					end
-					local lastv = library_flags[flagName]
-					if lastv == nil then
-						library_flags[flagName] = selectedOption
-					elseif selectedOption ~= lastv then
-						if type(lastv) == "table" then
-							selectedOption = lastv
-						else
-							library_flags[flagName] = selectedOption
-						end
-						warn("Attempting to use new table for", flagName, " Please use :Set(), as setting through flags table may cause errors", debug.traceback(""))
-					end
-					lastv = library_flags[flagName]
-					local cloned = {unpack(selectedOption)}
-					if not dat then
-						if #selectedOption ~= 0 then
-							table.clear(selectedOption)
-							if callback then
-								task.spawn(callback, selectedOption, cloned)
+					buildOptions()
+					popup.Parent = getGui()
+					positionPopup()
+					popup.Visible = true
+					dropdownToggle.Rotation = 270
+					library.dropdownCloseCurrent = closeSelf
+					outsideConnection = userInputService.InputBegan:Connect(function(input)
+						if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+							local point = input.Position
+							local popupPosition, popupSize = popup.AbsolutePosition, popup.AbsoluteSize
+							local rowPosition, rowSize = dropdown.AbsolutePosition, dropdown.AbsoluteSize
+							local inPopup = point.X >= popupPosition.X and point.X <= (popupPosition.X + popupSize.X) and point.Y >= popupPosition.Y and point.Y <= (popupPosition.Y + popupSize.Y)
+							local inRow = point.X >= rowPosition.X and point.X <= (rowPosition.X + rowSize.X) and point.Y >= rowPosition.Y and point.Y <= (rowPosition.Y + rowSize.Y)
+							if not inPopup and not inRow then
+								display(false)
 							end
 						end
-						return selectedOption
-					elseif type(dat) ~= "table" then
-						warn("Expected table for argument #1 on Set for MultiSelect dropdown. Got", dat, debug.traceback(""))
-						return selectedOption
-					end
-					for k = table.pack(unpack(dat)).n, 1, -1 do
-						if dat[k] == nil then
-							table.remove(dat, k)
-						end
-					end
-					local proceed = #cloned ~= #dat
-					table.clear(selectedOption)
-					for k, v in next, dat do
-						selectedOption[k] = v
-						if not proceed and cloned[k] ~= v then
-							proceed = 1
-						end
-					end
-					refreshMultiText()
-					if proceed and callback then
-						task.spawn(callback, selectedOption, cloned)
-					end
-					if options.AutoValidate then
-						SetupValidation()
-					end
-					return selectedOption
-				end) or function(t, str)
-					if nil == str and t ~= nil then
-						str = t
-					end
-					local last_v = library_flags[flagName]
-					selectedOption = str
-					library_flags[flagName] = str
-					if options.Location then
-						options.Location[options.LocationFlag or flagName] = str
-					end
-					local sstr = (selectedOption and tostring(selectedOption)) or blankstring or "No Blank String"
-					if dropdownSelection.Text ~= sstr then
-						dropdownSelection.Text = sstr
-					end
-					if callback and (last_v ~= str or options.AllowDuplicateCalls) then
-						task.spawn(callback, str, last_v)
-					end
-					if options.AutoValidate then
-						SetupValidation()
-					end
-					return str
+					end)
 				end
-				if val ~= nil then
-					Set(val)
-				else
-					library_flags[flagName] = selectedOption
-					if options.Location then
-						options.Location[options.LocationFlag or flagName] = selectedOption
-					end
-					if options.AutoValidate then
-						SetupValidation()
-					end
-				end
-				local function AddOptions(optionsTable)
-					if options.Sort then
-						local didstuff, dosort = nil, options.Sort
-						if type(dosort) == "function" then
-							local g, h = pcall(table.sort, optionsTable, dosort)
-							if g then
-								didstuff = true
-							elseif h then
-								warn("Error sorting list:", h, debug.traceback(""))
-							end
-						elseif (dosort ~= 1) and (dosort ~= true) then
-							warn("Potential mistake for passed Sort argument:", dosort, debug.traceback(""))
-						end
-						if not didstuff then
-							table.sort(optionsTable, library.defaultSort)
-						end
-					end
-					if blankstring and ((optionsTable[1] ~= blankstring) or table.find(optionsTable, blankstring, 2)) then
-						local exists = table.find(optionsTable, blankstring)
-						if exists then
-							for _ = 1, 35 do
-								table.remove(optionsTable, exists)
-								exists = table.find(optionsTable, blankstring)
-								if not exists then
-									break
-								end
-							end
-						end
-						table.insert(optionsTable, 1, blankstring)
-					end
-					optionCount = 0
-					realDropdownHolderList.Parent = nil
-					realDropdownHolder:ClearAllChildren()
-					realDropdownHolderList.Parent = realDropdownHolder
-					for _, v in next, optionsTable do
-						optionCount = optionCount + 1
-						local newOption = Instance_new("ImageLabel")
-						local optionButton = Instance_new("TextButton")
-						if selectedOption == v then
-							selectedObjects[1] = newOption
-							selectedObjects[2] = optionButton
-						end
-						newOption.Name = "Frame"
-						newOption.Parent = realDropdownHolder
-						local togged = (not multiselect and selectedOption == v) or (multiselect and table.find(selectedOption, v))
-						newOption.BackgroundColor3 = (togged and library.colors.selectedOption) or library.colors.topGradient
-						newOption.BorderSizePixel = 0
-						newOption.Size = UDim2.fromOffset(202, 18)
-						newOption.Image = "rbxassetid://2454009026"
-						newOption.ImageColor3 = (togged and library.colors.unselectedOption) or library.colors.bottomGradient
-						local stringed = tostring(v)
-						optionButton.Name = stringed
-						optionButton.Parent = newOption
-						optionButton.AnchorPoint = Vector2.new(0.5, 0.5)
-						optionButton.BackgroundColor3 = Color3.new(1, 1, 1)
-						optionButton.BackgroundTransparency = 1
-						optionButton.Position = UDim2.fromScale(0.5, 0.5)
-						optionButton.Size = UDim2.new(1, -10, 1)
-						optionButton.ZIndex = 5
-						optionButton.Font = Enum.Font.Code
-						optionButton.Text = (togged and (" " .. stringed)) or stringed
-						optionButton.TextColor3 = (togged and library.colors.main) or library.colors.otherElementText
-						optionButton.TextSize = 14
-						optionButton.TextXAlignment = Enum.TextXAlignment.Left
-						library.signals[1 + #library.signals] = optionButton.MouseButton1Click:Connect(function()
-							if not library.colorpicker then
-								restorezindex[newSection] = restorezindex[newSection] or newSection.ZIndex
-								restorezindex[newDropdown] = restorezindex[newDropdown] or newDropdown.ZIndex
-								restorezindex[sectionHolder] = restorezindex[sectionHolder] or sectionHolder.ZIndex
-								if multiselect then
-									local cloned = {unpack(selectedOption)}
-									local togged = table.find(selectedOption, v)
-									if togged then
-										table.remove(selectedOption, togged)
-									else
-										selectedOption[1 + #selectedOption] = v
-									end
-									togged = table.find(selectedOption, v)
-									optionButton.Text = (togged and (" " .. stringed)) or stringed
-									newOption.BackgroundColor3 = (togged and library.colors.selectedOption) or library.colors.topGradient
-									newOption.ImageColor3 = (togged and library.colors.unselectedOption) or library.colors.bottomGradient
-									optionButton.TextColor3 = (togged and library.colors.main) or library.colors.otherElementText
-									refreshMultiText()
-									if callback then
-										task.spawn(callback, selectedOption, cloned)
-									end
-									if togged then
-										if addcallback then
-											task.spawn(addcallback, v, selectedOption)
-										end
-									elseif delcallback then
-										task.spawn(delcallback, v, selectedOption)
-									end
-									if modcallback then
-										task.spawn(modcallback, v, togged, selectedOption)
-									end
-									if #selectedOption == 0 and clrcallback then
-										task.spawn(clrcallback, selectedOption, cloned)
-									end
-									return
-								else
-									if selectedOption ~= v then
-										local last_v = library_flags[flagName]
-										selectedObjects[1].BackgroundColor3 = library.colors.topGradient
-										selectedObjects[1].ImageColor3 = library.colors.bottomGradient
-										selectedObjects[2].Text = selectedObjects[2].Name
-										selectedObjects[2].TextColor3 = library.colors.otherElementText
-										selectedOption = v
-										dropdownSelection.Text = stringed
-										selectedObjects[1] = newOption
-										selectedObjects[2] = optionButton
-										newOption.BackgroundColor3 = library.colors.selectedOption
-										newOption.ImageColor3 = library.colors.unselectedOption
-										optionButton.Text = " " .. stringed
-										optionButton.TextColor3 = library.colors.main
-										dropdownHolderFrame.Visible = false
-										dropdownToggle.Rotation = 90
-										dropdownEnabled = false
-										newDropdown.ZIndex = 1
-										colored_dropdown_BackgroundColor3[3] = "topGradient"
-										colored_dropdown_BackgroundColor3[4] = nil
-										colored_dropdown_ImageColor3[3] = "bottomGradient"
-										colored_dropdown_ImageColor3[4] = nil
-										tweenService:Create(dropdown, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
-											BackgroundColor3 = library.colors.topGradient,
-											ImageColor3 = library.colors.bottomGradient
-										}):Play()
-										library_flags[flagName] = selectedOption
-										if options.Location then
-											options.Location[options.LocationFlag or flagName] = selectedOption
-										end
-										submenuOpen = nil
-										showing = false
-										if callback then
-											task.spawn(callback, selectedOption, last_v)
-										end
-									else
-										showing = false
-										submenuOpen = nil
-										dropdownToggle.Rotation = 90
-										newDropdown.ZIndex = 1
-										sectionHolder.ZIndex = 1
-										colored_dropdown_BackgroundColor3[3] = "topGradient"
-										colored_dropdown_BackgroundColor3[4] = nil
-										colored_dropdown_ImageColor3[3] = "bottomGradient"
-										colored_dropdown_ImageColor3[4] = nil
-										tweenService:Create(dropdown, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
-											BackgroundColor3 = library.colors.topGradient,
-											ImageColor3 = library.colors.bottomGradient
-										}):Play()
-										dropdownHolderFrame.Visible = false
-									end
-								end
-								for ins, z in next, restorezindex do
-									ins.ZIndex = z
-								end
-							end
-						end)
-						library.signals[1 + #library.signals] = optionButton.MouseEnter:Connect(function()
-							tweenService:Create(newOption, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
-								BackgroundColor3 = library.colors.hoveredOptionTop,
-								ImageColor3 = library.colors.hoveredOptionBottom
-							}):Play()
-						end)
-						library.signals[1 + #library.signals] = optionButton.MouseLeave:Connect(function()
-							local togged = (not multiselect and selectedOption == v) or (multiselect and table.find(selectedOption, v))
-							tweenService:Create(newOption, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
-								BackgroundColor3 = (togged and library.colors.selectedOption) or library.colors.topGradient,
-								ImageColor3 = (togged and library.colors.unselectedOption) or library.colors.bottomGradient
-							}):Play()
-						end)
-						UpdateDropdownHolder()
-					end
-				end
-				local precisionscrolling, update = nil
-				local display
-				dropdownClosers[dropdown] = function()
-					showing = false
+				closeSelf = function()
 					display(false)
 				end
-				function display(dropdownEnabled)
-					list = resolvelist()
-					if next(list) then
-					else
-						local EmptyVal = options.EmptyValue
-						if EmptyVal ~= nil then
-							table.insert(list, 1, EmptyVal)
-						end
-					end
-					if dropdownEnabled then
-						if submenuOpen and submenuOpen ~= dropdown and dropdownClosers[submenuOpen] then
-							dropdownClosers[submenuOpen]()
-						end
-						AddOptions(list)
-						dropdownHolderFrame.Parent = newTabHolder
-						dropdownHolderFrame.ZIndex = 100
-						do
-							local holderHeight = dropdownHolderFrame.AbsoluteSize.Y
-							local rowTop = newDropdown.AbsolutePosition.Y - newTabHolder.AbsolutePosition.Y
-							local holderY = rowTop + newDropdown.AbsoluteSize.Y + 2
-							if (holderY + holderHeight) > newTabHolder.AbsoluteSize.Y then
-								holderY = math.max(0, rowTop - holderHeight - 2)
-							end
-							dropdownHolderFrame.Position = UDim2.fromOffset(dropdown.AbsolutePosition.X - newTabHolder.AbsolutePosition.X, holderY)
-						end
-						submenuOpen = dropdown
-						dropdownToggle.Rotation = 270
-						restorezindex[newSection] = restorezindex[newSection] or newSection.ZIndex
-						restorezindex[newDropdown] = restorezindex[newDropdown] or newDropdown.ZIndex
-						restorezindex[sectionHolder] = restorezindex[sectionHolder] or sectionHolder.ZIndex
-						newSection.ZIndex = 50 + newSection.ZIndex
-						newDropdown.ZIndex = 2
-						sectionHolder.ZIndex = 2
-						colored_dropdown_BackgroundColor3[3] = "main"
-						colored_dropdown_BackgroundColor3[4] = 1.5
-						colored_dropdown_ImageColor3[3] = "main"
-						colored_dropdown_ImageColor3[4] = 2.5
-						tweenService:Create(dropdown, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
-							BackgroundColor3 = darkenColor(library.colors.main, 1.5),
-							ImageColor3 = darkenColor(library.colors.main, 2.5)
-						}):Play()
-						dropdownHolderFrame.Visible = true
-						if not options.DisablePrecisionScrolling then
-							local upkey = options.ScrollUpButton or library.scrollupbutton or shared.scrollupbutton or Enum.KeyCode.Up
-							local downkey = options.ScrollDownButton or library.scrolldownbutton or shared.scrolldownbutton or Enum.KeyCode.Down
-							precisionscrolling = (precisionscrolling and precisionscrolling:Disconnect() and nil) or userInputService.InputBegan:Connect(function(input)
-								if input.UserInputType == Enum.UserInputType.Keyboard then
-									local code = input.KeyCode
-									local isup = code == upkey
-									local isdown = code == downkey
-									if isup or isdown then
-										local txt = userInputService:GetFocusedTextBox()
-										if not txt or txt == dropdownSelection then
-											while wait_check() and userInputService:IsKeyDown(code) do
-												realDropdownHolder.CanvasPosition = Vector2:new(math.clamp(realDropdownHolder.CanvasPosition.Y + ((isup and -5) or 5), 0, realDropdownHolder.AbsoluteCanvasSize.Y))
-											end
-										end
-									end
-								end
-							end)
-							library.signals[1 + #library.signals] = precisionscrolling
-						end
-					else
-						submenuOpen = nil
-						dropdownToggle.Rotation = 90
-						colored_dropdown_BackgroundColor3[3] = "topGradient"
-						colored_dropdown_BackgroundColor3[4] = nil
-						colored_dropdown_ImageColor3[3] = "bottomGradient"
-						colored_dropdown_ImageColor3[4] = nil
-						tweenService:Create(dropdown, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
-							BackgroundColor3 = library.colors.topGradient,
-							ImageColor3 = library.colors.bottomGradient
-						}):Play()
-						dropdownHolderFrame.Visible = false
-						for ins, z in next, restorezindex do
-							ins.ZIndex = z
-						end
-						precisionscrolling = (precisionscrolling and precisionscrolling:Disconnect() and nil) or nil
-					end
-					if not multiselect and (not next(list) or not table.find(list, library_flags[flagName])) then
-						Set(list[1])
-					end
-					showing = dropdownEnabled
-					if showing or dropdownEnabled then
-					else
-						delay(0.01, update)
-					end
-				end
-				library.signals[1 + #library.signals] = newDropdown.InputEnded:Connect(function(input)
-					if not library.colorpicker and input.UserInputType == Enum.UserInputType.MouseButton1 then
-						showing = not showing
-						display(showing)
-					end
+
+				rowButton.MouseButton1Click:Connect(function()
+					display(not opening)
 				end)
-				library.signals[1 + #library.signals] = newDropdown.MouseEnter:Connect(function()
+				rowButton.MouseEnter:Connect(function()
 					colored_dropdown_BackgroundColor3[3] = "main"
 					colored_dropdown_BackgroundColor3[4] = 1.5
 					colored_dropdown_ImageColor3[3] = "main"
@@ -6642,8 +6428,8 @@ function library:CreateWindow(options, ...)
 						ImageColor3 = darkenColor(library.colors.main, 2.5)
 					}):Play()
 				end)
-				library.signals[1 + #library.signals] = newDropdown.MouseLeave:Connect(function()
-					if not dropdownEnabled then
+				rowButton.MouseLeave:Connect(function()
+					if not opening then
 						colored_dropdown_BackgroundColor3[3] = "topGradient"
 						colored_dropdown_BackgroundColor3[4] = nil
 						colored_dropdown_ImageColor3[3] = "bottomGradient"
@@ -6654,38 +6440,15 @@ function library:CreateWindow(options, ...)
 						}):Play()
 					end
 				end)
-				library.signals[1 + #library.signals] = dropdownToggle.MouseButton1Click:Connect(function()
-					if not library.colorpicker then
-						showing = not showing
-						display(showing)
+				dropdown:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+					if opening then
+						positionPopup()
 					end
 				end)
-				AddOptions(list)
+
 				local default = library_flags[flagName]
-				function update()
-					dropdownName, callback = options.Name or dropdownName, options.Callback
-					local sstr = (passed_multiselect == "string" and multiselect) or (library_flags[flagName] and tostring(library_flags[flagName])) or (selectedOption and tostring(selectedOption)) or blankstring or "nil"
-					if dropdownSelection.Text ~= sstr then
-						dropdownSelection.Text = sstr
-					end
-					dropdownHeadline.Text = (dropdownName and tostring(dropdownName)) or "???"
-					return sstr
-				end
-				function validate(fallbackValue)
-					if list and table.find(list, library_flags[flagName]) then
-						update()
-						return true
-					end
-					if fallbackValue ~= nil then
-						if fallbackValue == "__DEFAULT" then
-							fallbackValue = fallbackValue
-						end
-					else
-						fallbackValue = list[1]
-					end
-					return Set((multiselect and {fallbackValue}) or fallbackValue)
-				end
-				local objectdata = {
+				local objectdata
+				objectdata = {
 					Options = options,
 					Name = flagName,
 					Flag = flagName,
@@ -6693,92 +6456,101 @@ function library:CreateWindow(options, ...)
 					Default = default,
 					Parent = sectionFunctions,
 					Instance = dropdownSelection,
+					Multi = multiselect or nil,
 					Get = function()
 						return library_flags[flagName]
 					end,
-					Set = Set,
-					Remove = function()
-						if newDropdown then
-							newDropdown.Parent = nil
-							sectionFunctions:Update()
+					Set = function(first, second)
+						if rawequal(first, objectdata) then
+							return Set(second)
 						end
+						return Set(first)
 					end,
-					RawSet = ((multiselect and function(t, dat)
-						if nil == dat and t ~= nil then
-							dat = t
-						end
-						local lastv = library_flags[flagName]
-						if not lastv or selectedOption ~= lastv then
-							if lastv and type(lastv) == "table" then
-								selectedOption = library_flags[flagName]
-							else
-								library_flags[flagName] = selectedOption
+					Update = function()
+						refreshText()
+						return dropdownSelection.Text
+					end,
+					GetOptions = function()
+						return Options
+					end,
+					GetActiveValues = function()
+						if multiselect then
+							local active = {}
+							for index = 1, #selected do
+								active[selected[index]] = true
 							end
-							warn("Attempting to use new table for", flagName, " Please use :Set(), as setting through flags table may cause errors", debug.traceback(""))
-							lastv = library_flags[flagName]
+							return active
 						end
-						local cloned = {unpack(selectedOption)}
-						if not dat then
-							if #selectedOption ~= 0 then
-								table.clear(selectedOption)
-							end
-							return selectedOption
-						elseif type(dat) ~= "table" then
-							warn("Expected table for argument #1 on Set for MultiSelect dropdown. Got", dat, debug.traceback(""))
-							return selectedOption
-						end
-						for k = table.pack(unpack(dat)).n, 1, -1 do
-							if dat[k] == nil then
-								table.remove(dat, k)
-							end
-						end
-						table.clear(selectedOption)
-						for k, v in next, dat do
-							selectedOption[k] = v
-						end
-						return selectedOption
-					end) or function(t, str)
-						if nil == str and t ~= nil then
-							str = t
-						end
-						selectedOption = str
-						library_flags[flagName] = str
-						if options.Location then
-							options.Location[options.LocationFlag or flagName] = str
-						end
-						update()
-						return str
-					end),
-					Update = update,
+						return (selected ~= nil) and 1 or 0
+					end,
+					Remove = function()
+						display(false)
+						popup:Destroy()
+						newDropdown:Destroy()
+						sectionFunctions:Update()
+					end,
 					Reset = function()
-						return Set(nil, default)
+						return Set(default)
 					end
 				}
-				function objectdata.UpdateList(t, listt, updateValues)
-					if (nil == listt and t ~= nil) or (type(t) == "table" and type(listt) ~= "table") then
-						listt, updateValues = t, listt
+				objectdata.RawSet = objectdata.Set
+				function objectdata.UpdateList(first, second, third)
+					local listValue, updateValues = first, second
+					if rawequal(first, objectdata) then
+						listValue, updateValues = second, third
+					elseif type(first) == "table" and not rawequal(first, objectdata) and type(second) ~= "table" then
+						listValue, updateValues = first, second
 					end
-					if listt == objectdata then
-						listt = nil
+					if rawequal(listValue, objectdata) then
+						listValue = nil
 					end
-					resolvelist = getresolver(listt or options.List, options.Filter, options.Method)
-					list = resolvelist()
-					if next(list) then
-					else
-						local EmptyVal = options.EmptyValue
-						if EmptyVal ~= nil then
-							table.insert(list, 1, EmptyVal)
+					resolver = getresolver(listValue or options.List, options.Filter, options.Method)
+					pull()
+					if not multiselect then
+						local found = false
+						for index = 1, #Options do
+							if tostring(Options[index]) == tostring(library_flags[flagName]) then
+								found = true
+								break
+							end
+						end
+						if not found and Options[1] ~= nil then
+							Set(Options[1])
 						end
 					end
-					if updateValues then
-						validate()
+					refreshText()
+					if opening then
+						buildOptions()
+						positionPopup()
 					end
-					if showing then
-						display(false)
-						display(true)
-					end
-					return list
+					return Options
 				end
+				function objectdata.AddOption(first, second)
+					local value = rawequal(first, objectdata) and second or first
+					if value == nil then
+						return Options
+					end
+					Options[1 + #Options] = value
+					if opening then
+						buildOptions()
+						positionPopup()
+					end
+					return Options
+				end
+				function objectdata.RemoveOption(first, second)
+					local value = rawequal(first, objectdata) and second or first
+					for index = #Options, 1, -1 do
+						if tostring(Options[index]) == tostring(value) then
+							table.remove(Options, index)
+						end
+					end
+					if opening then
+						buildOptions()
+						positionPopup()
+					end
+					return Options
+				end
+				sectionFunctions:Update()
 				tabFunctions.Flags[flagName], sectionFunctions.Flags[flagName], elements[flagName] = objectdata, objectdata, objectdata
 				return objectdata
 			end
