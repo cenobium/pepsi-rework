@@ -38,7 +38,7 @@ Both columns are ScrollingFrames with a computed CanvasSize, so the shorter wind
 - Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. Releasing anywhere ends the drag and the window stops moving with it.
 - Slider textbox: shown on every slider by default, and still accepts typing. Pass `Textbox = false` on a slider to hide it.
 - Colorpicker: opens in the middle of the screen instead of under the row, floats above the window, and drags by the 16px title bar. It re-centers every time it is opened, stays inside the screen edges while dragged, and hides with the window (hold key).
-- Dropdown: the option list used to be parented inside the section, which sits in a scrolling frame, so at 300px tall the list was clipped the moment it opened and the row looked dead. The list is now parented to the tab layer, anchored under its own row, raised above the window contents, and flips above the row when there is no room below. Clicking the row or the arrow opens it.
+- Dropdown: the option list was parented inside the section, which sits in a scrolling frame, so at 300px tall it was clipped the moment it opened and the row looked dead. It is now parented to the tab layer, anchored under its own row, flipped above the row when there is no room below, and with six or more options it gets a capped height with its own scroll instead of staying one row tall. Clicking the row or the arrow opens it.
 - Colorpicker picking: the saturation/value square and the hue bar were ImageLabels with `Active` off, so their input never fired. Both are active now and also hit tested from `UserInputService`, so clicking or dragging either one moves the selector and updates the color, mouse or touch. Releasing anywhere stops the drag.
 
 ## API
@@ -543,7 +543,7 @@ The library does not create one on its own. The settings tab is the designer, op
 local Settings = Window:CreateDesigner({Name = "Settings"})
 ```
 
-It adds a gear tab holding the Colors and Background sections, the Profiles section for saving and loading configs, the Settings section with the hide key, and a Save Manager row: type a config name, press Save Config, and the dropdown under it lists every saved file for Load Config. Files are plain JSON in `arme Lib/<workspace>/`. One designer per game; `shared.bypasstablimit = true` lifts that.
+It adds a gear tab holding the Colors and Background sections, the Profiles section for saving and loading configs, the Settings section with the hide key, and a Save Manager block: a Config Name box, a Configs list of every saved file, and Save / Load / Delete / Refresh buttons. Files are JSON in `arme Lib/<workspace>/SaveManager/`. One designer per game; `shared.bypasstablimit = true` lifts that.
 
 ## Notifications
 
