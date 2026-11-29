@@ -1,14 +1,11 @@
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/cenobium/pepsi-rework/main/Pepsi.lua"))()
 local Wait = library.subs.Wait -- Only returns if the GUI has not been terminated. For 'while Wait() do' loops
 
-local PepsisWorld = library:CreateWindow({
-Name = "Pepsi's World",
-Themeable = {
-Info = "Discord Server: VzYTJ7Y"
-}
+local Window = library:CreateWindow({
+Name = "config"
 })
 
-local GeneralTab = PepsisWorld:CreateTab({
+local GeneralTab = Window:CreateTab({
 Name = "General"
 })
 local FarmingSection = GeneralTab:CreateSection({
@@ -156,5 +153,27 @@ return "Ragdoll Extension: Indefinite"
 else
 return "Ragdoll Extension: " .. tostring(Value) .. "s"
 end
+end
+})
+
+local DropdownSection = GeneralTab:CreateSection({
+Name = "Dropdowns"
+})
+DropdownSection:AddDropdown({
+Name = "Body Part",
+Flag = "DropdownSection_BodyPart",
+List = {"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"},
+Value = "Head"
+})
+DropdownSection:AddMultiDropdown({
+Name = "Body Parts",
+Flag = "DropdownSection_BodyParts",
+List = {"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"},
+Value = {"Head", "Torso"}
+})
+DropdownSection:AddButton({
+Name = "Test Notification",
+Callback = function()
+library:Notify("Config saved", 5)
 end
 })
