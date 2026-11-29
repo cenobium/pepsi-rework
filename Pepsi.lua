@@ -4025,6 +4025,9 @@ function library:CreateWindow(options, ...)
 					return (sliderName or "???") .. ": " .. str
 				end
 				local usetextbox = options.Textbox or options.InputBox or options.CustomInput
+				if usetextbox == nil and options.Textbox ~= false and options.InputBox ~= false then
+					usetextbox = {}
+				end
 				local newSlider = Instance_new("Frame")
 				local slider = Instance_new("ImageLabel")
 				local sliderInner = Instance_new("ImageLabel")
@@ -6941,6 +6944,7 @@ function library:CreateWindow(options, ...)
 				colorPickerHolderInner.Image = "rbxassetid://2454009026"
 				colorPickerHolderInner.ImageColor3 = library.colors.bottomGradient
 				colored[1 + #colored] = {colorPickerHolderInner, "ImageColor3", "bottomGradient"}
+				color.Active = true
 				color.Name = "color"
 				color.Parent = colorPickerHolderInner
 				color.BackgroundColor3 = startingColor
@@ -6955,6 +6959,7 @@ function library:CreateWindow(options, ...)
 				selectorColor.BorderColor3 = Color3.fromRGB(69, 65, 70)
 				selectorColor.Position = UDim2.new(startingColor and select(3, Color3.toHSV(startingColor)))
 				selectorColor.Size = UDim2.fromOffset(4, 4)
+				hue.Active = true
 				hue.Name = "hue"
 				hue.Parent = colorPickerHolderInner
 				hue.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -7177,47 +7182,89 @@ function library:CreateWindow(options, ...)
 				colorH = 1 - (math.clamp(selectorHue.AbsolutePosition.X - hue.AbsolutePosition.X, 0, hue.AbsoluteSize.X) / hue.AbsoluteSize.X)
 				colorS = (math.clamp(selectorColor.AbsolutePosition.X - color.AbsolutePosition.X, 0, color.AbsoluteSize.X) / color.AbsoluteSize.X)
 				colorV = 1 - (math.clamp(selectorColor.AbsolutePosition.Y - color.AbsolutePosition.Y, 0, color.AbsoluteSize.Y) / color.AbsoluteSize.Y)
-				library.signals[1 + #library.signals] = color.InputBegan:Connect(function(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 then
-						isDraggingSomething = true
-						colorInput = (colorInput and colorInput:Disconnect() and nil) or runService.RenderStepped:Connect(function()
-							local colorX = (math.clamp(mouse.X - color.AbsolutePosition.X, 0, color.AbsoluteSize.X) / color.AbsoluteSize.X)
-							local colorY = (math.clamp(mouse.Y - color.AbsolutePosition.Y, 0, color.AbsoluteSize.Y) / color.AbsoluteSize.Y)
-							selectorColor.Position = UDim2.fromScale(colorX, colorY)
-							colorS = colorX
-							colorV = 1 - colorY
-							UpdateColorPicker()
-						end)
-						library.signals[1 + #library.signals] = colorInput
+				local function beginColorPick()
+					if colorInput then
+						colorInput:Disconnect()
+						colorInput = nil
 					end
-				end)
-				library.signals[1 + #library.signals] = color.InputEnded:Connect(function(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 then
-						if colorInput then
-							isDraggingSomething = false
-							colorInput:Disconnect()
-						end
+					isDraggingSomething = true
+					colorInput = runService.RenderStepped:Connect(function()
+						local colorX = (math.clamp(mouse.X - color.AbsolutePosition.X, 0, color.AbsoluteSize.X) / color.AbsoluteSize.X)
+						local colorY = (math.clamp(mouse.Y - color.AbsolutePosition.Y, 0, color.AbsoluteSize.Y) / color.AbsoluteSize.Y)
+						selectorColor.Position = UDim2.fromScale(colorX, colorY)
+						colorS = colorX
+						colorV = 1 - colorY
+						UpdateColorPicker()
+					end)
+					library.signals[1 + #library.signals] = colorInput
+				end
+				local function beginHuePick()
+					if hueInput then
+						hueInput:Disconnect()
+						hueInput = nil
+					end
+					isDraggingSomething = true
+					hueInput = runService.RenderStepped:Connect(function()
+						local hueX = math.clamp(mouse.X - hue.AbsolutePosition.X, 0, hue.AbsoluteSize.X) / hue.AbsoluteSize.X
+						selectorHue.Position = UDim2.new(hueX)
+						colorH = 1 - hueX
+						UpdateColorPicker()
+					end)
+					library.signals[1 + #library.signals] = hueInput
+				end
+				local function endColorPicks()
+					if colorInput then
+						colorInput:Disconnect()
+						colorInput = nil
+					end
+					if hueInput then
+						hueInput:Disconnect()
+						hueInput = nil
+					end
+					isDraggingSomething = false
+				end
+				local function insideRect(guiObject, point)
+					local pos, size = guiObject.AbsolutePosition, guiObject.AbsoluteSize
+					return point.X >= pos.X and point.X <= pos.X + size.X and point.Y >= pos.Y and point.Y <= pos.Y + size.Y
+				end
+				library.signals[1 + #library.signals] = color.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						beginColorPick()
 					end
 				end)
 				library.signals[1 + #library.signals] = hue.InputBegan:Connect(function(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 then
-						if hueInput then
-							hueInput:Disconnect()
-						end
-						isDraggingSomething = true
-						hueInput = runService.RenderStepped:Connect(function()
-							local hueX = math.clamp(mouse.X - hue.AbsolutePosition.X, 0, hue.AbsoluteSize.X) / hue.AbsoluteSize.X
-							selectorHue.Position = UDim2.new(hueX)
-							colorH = 1 - hueX
-							UpdateColorPicker()
-						end)
-						library.signals[1 + #library.signals] = hueInput
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						beginHuePick()
+					end
+				end)
+				library.signals[1 + #library.signals] = color.InputEnded:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						endColorPicks()
 					end
 				end)
 				library.signals[1 + #library.signals] = hue.InputEnded:Connect(function(input)
-					if hueInput and input.UserInputType == Enum.UserInputType.MouseButton1 then
-						isDraggingSomething = false
-						hueInput:Disconnect()
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						endColorPicks()
+					end
+				end)
+				library.signals[1 + #library.signals] = userInputService.InputBegan:Connect(function(input)
+					if not colorPickerEnabled or not colorPickerHolderFrame.Visible then
+						return
+					end
+					if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+						return
+					end
+					if insideRect(color, input.Position) then
+						beginColorPick()
+					elseif insideRect(hue, input.Position) then
+						beginHuePick()
+					end
+				end)
+				library.signals[1 + #library.signals] = userInputService.InputEnded:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						if colorInput or hueInput then
+							endColorPicks()
+						end
 					end
 				end)
 				if rainbowColorMode then
