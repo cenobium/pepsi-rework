@@ -1,4 +1,4 @@
---[[ Pepsi's UI Library
+--[[ arme UI Library
 Better and updated web-based docs are planned in distant future.
 Library v0.36 [
     CreateWindow: Function (
@@ -7,7 +7,7 @@ Library v0.36 [
             (JSON | nil) DefaultTheme/Theme = "[...]"
             (boolean | nil) Themeable/DefaultTheme/Theme = true or false | Options [
                 (string | number | nil) Image = "rbxassetid://7483871523" | 7483871523
-                (boolean | nil) Credit = true or false // You're removing my credits? Kinda hurts.
+                (boolean | nil) Credit = false or false // You're removing my credits? Kinda hurts.
                 (string | table | nil) Info = "Extra info displayed in designer" | Lines ["line 1", "line 2", "line 3", "and so on..."]
 				(string | number | table | nil) Background/Backdrop/Grahpic = "rbxassetid://13337" | 13337 | Options [
 					(string | number | nil) 1/Asset = "rbxassetid://13337" | 13337
@@ -462,7 +462,7 @@ Library v0.36 [
 ]]
 local library = {
 	Version = "0.36",
-	WorkspaceName = "Pepsi Lib",
+	WorkspaceName = "arme Lib",
 	flags = {},
 	signals = {},
 	objects = {},
@@ -627,28 +627,28 @@ local function resolveid(image, flag)
 								end
 							end)
 							codename = string.sub(codename, 1, 24) .. tostring(fixes)
-							local fold = isfolder("./Pepsi Lib")
+							local fold = isfolder("./arme Lib")
 							if fold then
 							else
-								makefolder("./Pepsi Lib")
+								makefolder("./arme Lib")
 							end
-							fold = isfolder("./Pepsi Lib/Themes")
+							fold = isfolder("./arme Lib/Themes")
 							if fold then
 							else
-								makefolder("./Pepsi Lib/Themes")
+								makefolder("./arme Lib/Themes")
 							end
-							fold = isfolder("./Pepsi Lib/Themes/SynapseAssetsCache")
+							fold = isfolder("./arme Lib/Themes/SynapseAssetsCache")
 							if fold then
 							else
-								makefolder("./Pepsi Lib Themes/SynapseAssetsCache")
+								makefolder("./arme Lib Themes/SynapseAssetsCache")
 							end
-							if not fold or not isfile("./Pepsi Lib/Themes/SynapseAssetsCache/" .. codename .. ".dat") then
+							if not fold or not isfile("./arme Lib/Themes/SynapseAssetsCache/" .. codename .. ".dat") then
 								local res = game:HttpGet(string.sub(image, 15))
 								if res ~= nil then
-									writefile("./Pepsi Lib/Themes/SynapseAssetsCache/" .. codename .. ".dat", res)
+									writefile("./arme Lib/Themes/SynapseAssetsCache/" .. codename .. ".dat", res)
 								end
 							end
-							return getsynasset(readfile("./Pepsi Lib/Themes/SynapseAssetsCache/" .. codename .. ".dat"))
+							return getsynasset(readfile("./arme Lib/Themes/SynapseAssetsCache/" .. codename .. ".dat"))
 						end)
 						if x and e ~= nil then
 							return e
@@ -1780,10 +1780,24 @@ do
 			end
 		end)
 		function library.Notify(self, NotificationData, ...)
+			local simpleDur
 			if rawequal(self, library) then
+			elseif type(self) == "string" or type(self) == "number" then
+				if type(NotificationData) == "number" then
+					simpleDur = NotificationData
+				end
+				NotificationData, self = self, library
 			else
 				NotificationData, self = self, library
 			end
+			if type(NotificationData) == "string" or type(NotificationData) == "number" then
+				local extra = select(1, ...)
+				if simpleDur == nil and type(extra) == "number" then
+					simpleDur = extra
+				end
+				NotificationData = {Text = tostring(NotificationData), Time = simpleDur}
+			end
+			NotificationData = NotificationData or {}
 			local now = os_clock()
 			local dur = NotificationData.Time or 6
 			local TextStr = NotificationData.Text or NotificationData.String or NotificationData.Value or NotificationData.Message or NotificationData.Msg
@@ -2000,10 +2014,10 @@ function library:CreateWindow(options, ...)
 	options = (options and type(options) == "string" and resolvevararg("Window", options, ...)) or options
 	local homepage = nil
 	local windowoptions = options
-	local windowName = options.Name or "Unnamed Window"
+	local windowName = options.Name or "config"
 	options.Name = windowName
-	if windowName and #windowName > 0 and library.WorkspaceName == "Pepsi Lib" then
-		library.WorkspaceName = convertfilename(windowName, "Pepsi Lib")
+	if windowName and #windowName > 0 and library.WorkspaceName == "arme Lib" then
+		library.WorkspaceName = convertfilename(windowName, "arme Lib")
 	end
 	local pepsiLibrary = Instance_new("ScreenGui")
 	library.MainScreenGui, MainScreenGui = pepsiLibrary, pepsiLibrary
@@ -2190,7 +2204,7 @@ function library:CreateWindow(options, ...)
 	windowFunctions.LastTab = nil
 	function windowFunctions:CreateTab(options, ...)
 		options = (options and (type(options) == "string") and resolvevararg("Tab", options, ...)) or options or {
-			Name = "Pepsi Style: Elite Lego Hax"
+			Name = "arme Style"
 		}
 		local image = options.Image
 		if image then
@@ -5189,14 +5203,14 @@ function library:CreateWindow(options, ...)
 					local realDropdownHolder = Instance_new("ScrollingFrame")
 					local realDropdownHolderList = Instance_new("UIListLayout")
 					local dropdownEnabled = false
-					if not isfolder("./Pepsi Lib") then
-						makefolder("./Pepsi Lib")
+					if not isfolder("./arme Lib") then
+						makefolder("./arme Lib")
 					end
-					local common_string = "./Pepsi Lib/" .. tostring(custom_workspace or library.WorkspaceName)
+					local common_string = "./arme Lib/" .. tostring(custom_workspace or library.WorkspaceName)
 					local function resolvelist(nofold)
 						if custom_workspace ~= options.Workspace then
 							custom_workspace = options.Workspace
-							common_string = "./Pepsi Lib/" .. tostring(custom_workspace or library.WorkspaceName)
+							common_string = "./arme Lib/" .. tostring(custom_workspace or library.WorkspaceName)
 						end
 						if not isfolder or not makefolder or not listfiles then
 							return {}
@@ -6100,6 +6114,7 @@ function library:CreateWindow(options, ...)
 				dropdownSelection.TextColor3 = library.colors.otherElementText
 				colored[1 + #colored] = {dropdownSelection, "TextColor3", "otherElementText"}
 				dropdownSelection.TextSize = 14
+				dropdownSelection.TextTruncate = Enum.TextTruncate.AtEnd
 				dropdownSelection.TextXAlignment = Enum.TextXAlignment.Left
 				dropdownHeadline.Name = "dropdownHeadline"
 				dropdownHeadline.Parent = newDropdown
@@ -6208,6 +6223,22 @@ function library:CreateWindow(options, ...)
 						end
 					end
 				end
+				local function refreshMultiText()
+					if not multiselect then
+						return
+					end
+					local parts = {}
+					for index = 1, #selectedOption do
+						parts[index] = tostring(selectedOption[index])
+					end
+					if #parts > 0 then
+						dropdownSelection.Text = table.concat(parts, ", ")
+					elseif passed_multiselect == "string" then
+						dropdownSelection.Text = multiselect
+					else
+						dropdownSelection.Text = tostring(blankstring or "Select Item(s)")
+					end
+				end
 				local restorezindex = {}
 				local Set = (multiselect and function(t, dat)
 					if nil == dat and t ~= nil then
@@ -6249,7 +6280,7 @@ function library:CreateWindow(options, ...)
 							proceed = 1
 						end
 					end
-					dropdownSelection.Text = (passed_multiselect == "string" and multiselect) or tostring(blankstring or "Select Item(s)")
+					refreshMultiText()
 					if proceed and callback then
 						task.spawn(callback, selectedOption, cloned)
 					end
@@ -6372,7 +6403,7 @@ function library:CreateWindow(options, ...)
 									newOption.BackgroundColor3 = (togged and library.colors.selectedOption) or library.colors.topGradient
 									newOption.ImageColor3 = (togged and library.colors.unselectedOption) or library.colors.bottomGradient
 									optionButton.TextColor3 = (togged and library.colors.main) or library.colors.otherElementText
-									dropdownSelection.Text = (passed_multiselect == "string" and multiselect) or tostring(blankstring or "Select Item(s)")
+									refreshMultiText()
 									if callback then
 										task.spawn(callback, selectedOption, cloned)
 									end
@@ -6704,6 +6735,16 @@ function library:CreateWindow(options, ...)
 			sectionFunctions.Dropdown = sectionFunctions.AddDropdown
 			sectionFunctions.DD = sectionFunctions.AddDropdown
 			sectionFunctions.Dd = sectionFunctions.AddDropdown
+			function sectionFunctions:AddMultiDropdown(options, ...)
+				options = (options and type(options) == "string" and resolvevararg("Dropdown", options, ...)) or options
+				if not options then
+					options = {}
+				end
+				if options.MultiSelect == nil and options.Multi == nil and options.Multiple == nil then
+					options.MultiSelect = true
+				end
+				return sectionFunctions:AddDropdown(options)
+			end
 			function sectionFunctions:AddColorpicker(options, ...)
 				options = (options and type(options) == "string" and resolvevararg("Colorpicker", options, ...)) or options
 				if options.Random == true then
@@ -7500,7 +7541,7 @@ function library:CreateWindow(options, ...)
 		}}, {"AddPersistence", "__Designer.Persistence.ThemeFile", filessection, {
 			Name = "Theme Profile",
 			Flag = "__Designer.Files.ThemeFile",
-			Workspace = "Pepsi Lib Themes",
+			Workspace = "arme Lib Themes",
 			Flags = flags,
 			Suffix = "Theme",
 			Desginer = true
@@ -7592,9 +7633,9 @@ function library:CreateWindow(options, ...)
 				common_table = nil
 			end
 		end
-		if options.Credit ~= false then
+		if options.Credit == true then
 			daaata[1 + #daaata] = {"AddLabel", "__Designer.Label.Creator", detailssection, {
-				Text = "Library by Pepsi#5229 "
+				Text = "arme UI"
 			}}
 		elseif "Gee, thanks for your support." then
 		end
