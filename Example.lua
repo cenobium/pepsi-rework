@@ -1,186 +1,160 @@
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/cenobium/pepsi-rework/main/Pepsi.lua"))()
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/cenobium/pepsi-rework/main/Pepsi.lua"))()
+local Wait = library.subs.Wait -- Only returns if the GUI has not been terminated. For 'while Wait() do' loops
 
-local Window = Library:CreateWindow({
-    Name = "Pepsi 560",
-    Themeable = {
-        Info = "560 x 300",
-        Credit = true,
-    },
+local PepsisWorld = library:CreateWindow({
+Name = "Pepsi's World",
+Themeable = {
+Info = "Discord Server: VzYTJ7Y"
+}
 })
 
-local Player = game:GetService("Players").LocalPlayer
-
-local Main = Window:CreateTab({ Name = "Main" })
-local Combat = Window:CreateTab({ Name = "Combat" })
-local Visual = Window:CreateTab({ Name = "Visual" })
-local Config = Window:CreateTab({ Name = "Config" })
-
-local Farm = Main:CreateSection({ Name = "Farming", Side = "Left" })
-local Status = Main:CreateSection({ Name = "Status", Side = "Right" })
-local Aim = Combat:CreateSection({ Name = "Aim", Side = "Left" })
-local Trigger = Combat:CreateSection({ Name = "Trigger", Side = "Right" })
-local Colors = Visual:CreateSection({ Name = "Colors", Side = "Left" })
-local Files = Config:CreateSection({ Name = "Files", Side = "Right" })
-local Prefs = Config:CreateSection({ Name = "Preferences", Side = "Left" })
-
-local Grind = Farm:AddToggle({
-    Name = "Auto grind",
-    Flag = "auto_grind",
-    Value = true,
-    Callback = function(state)
-        Library:Notify({ Title = "Grind", Text = state and "started" or "stopped" })
-    end,
+local GeneralTab = PepsisWorld:CreateTab({
+Name = "General"
+})
+local FarmingSection = GeneralTab:CreateSection({
+Name = "Farming"
+})
+FarmingSection:AddToggle({
+Name = "EXP Grinder",
+Flag = "FarmingSection_EXPGrinder"
+})
+FarmingSection:AddToggle({
+Name = "Trick Spammer",
+Flag = "FarmingSection_TrickSpammer",
+Keybind = 1,
+Callback = print
+})
+FarmingSection:AddSlider({
+Name = "Trick Rate",
+Flag = "FarmingSection_TrickRate",
+Value = 0.15,
+Precise = 2,
+Min = 0,
+Max = 1
+})
+FarmingSection:AddToggle({
+Name = "TP To Coins",
+Flag = "FarmingSection_TPCoins"
+})
+FarmingSection:AddToggle({
+Name = "Collect Coins",
+Flag = "FarmingSection_CollectCoins",
+Callback = print
+})
+FarmingSection:AddSlider({
+Name = "Coin Distance",
+Flag = "FarmingSection_CoinDistance",
+Value = 175,
+Min = 0,
+Max = 200,
+Format = function(Value)
+if Value == 0 then
+return "Collection Distance: Infinite"
+else
+return "Collection Distance: " .. tostring(Value)
+end
+end
 })
 
-Farm:AddToggle({
-    Name = "Collect coins",
-    Flag = "collect_coins",
-    Value = false,
-    Keybind = { Value = Enum.KeyCode.C, Flag = "collect_key" },
+local BoardControlSection = GeneralTab:CreateSection({
+Name = "Board Control"
+})
+BoardControlSection:AddToggle({
+Name = "Anti Trip/Ragdoll",
+Flag = "BoardControlSection_AntiTripRagdoll",
+Callback = print
+})
+BoardControlSection:AddToggle({
+Name = "No Wear & Tear",
+Flag = "BoardControlSection_NoWearTear"
+})
+BoardControlSection:AddToggle({
+Name = "No Trick Cooldown",
+Flag = "BoardControlSection_NoTrickCooldown",
+Callback = print
+})
+BoardControlSection:AddToggle({
+Name = "Extend Combo Timout",
+Flag = "BoardControlSection_ExtendComboTimeout"
+})
+BoardControlSection:AddSlider({
+Name = "Timeout Extension",
+Flag = "BoardControlSection_CoinDistance",
+Value = 3,
+Min = 0,
+Max = 20,
+Format = function(Value)
+if Value == 0 then
+return "Combo Timeout: Never"
+else
+return "Combo Timeout: " .. tostring(Value) .. "s"
+end
+end
 })
 
-Farm:AddSlider({
-    Name = "Walk speed",
-    Flag = "walk_speed",
-    Min = 16,
-    Max = 200,
-    Value = 32,
-    Textbox = true,
-    Format = function(value)
-        return string.format("%d sp", value)
-    end,
+local MiscSection = GeneralTab:CreateSection({
+Name = "Misc",
+Side = "Right"
+})
+MiscSection:AddToggle({
+Name = "Unlock Gamepasses",
+Flag = "MiscSection_UnlockGamepasses",
+Callback = print
+})
+MiscSection:AddToggle({
+Name = "Auto Compete",
+Flag = "MiscSection_AutoCompete",
+Callback = print
+})
+MiscSection:AddButton({
+Name = "Repair Board",
+Callback = function()
+print("Fixed")
+end
+})
+MiscSection:AddKeybind({
+Name = "Test Key",
+Callback = print
+})
+MiscSection:AddToggle({
+Name = "Test Toggle/Key",
+Keybind = {
+Mode = "Dynamic" -- Dynamic means to use the 'hold' method, if the user keeps the button pressed for longer than 0.65 seconds; else use toggle method
+},
+Callback = print
 })
 
-Farm:AddDropdown({
-    Name = "Route",
-    Flag = "route",
-    List = { "loop", "sweep", "spiral" },
-    Value = "loop",
+local FunSection = GeneralTab:CreateSection({
+Name = "Fun Cosmetics"
 })
-
-Status:AddLabel({ Text = "Session", Flag = "session_label" })
-Status:AddLabel({ Text = "Player: " .. tostring(Player) })
-Status:AddButton({
-    Name = "Rejoin",
-    Callback = function()
-        Library:Notify({ Title = "Rejoin", Text = "queued" })
-    end,
+FunSection:AddToggle({
+Name = "Ragdoll Assumes Flight",
+Flag = "FunSection_AssumesFlight"
 })
-
-Aim:AddSlider({
-    Name = "FOV",
-    Flag = "fov",
-    Min = 10,
-    Max = 400,
-    Value = 120,
-    Decimals = 0,
+FunSection:AddToggle({
+Name = "Ragdoll On Player Collision",
+Flag = "FunSection_RagdollOnPlayerCollision"
 })
-
-Aim:AddDropdown({
-    Name = "Hit part",
-    Flag = "hit_part",
-    List = { "Head", "Torso", "Nearest" },
-    Value = "Head",
+FunSection:AddToggle({
+Name = "Un-Ragdoll When Motionless",
+Flag = "FunSection_UnRagdollWhenMotionless"
 })
-
-Aim:AddKeybind({
-    Name = "Aim key",
-    Flag = "aim_key",
-    Value = Enum.KeyCode.Q,
+FunSection:AddToggle({
+Name = "Extend Ragdoll Duration",
+Flag = "FunSection_ExtendRagdollDuration"
 })
-
-Trigger:AddToggle({
-    Name = "Auto trigger",
-    Flag = "auto_trigger",
-    Keybind = { Value = Enum.KeyCode.E, Flag = "trigger_key" },
+FunSection:AddSlider({
+Name = "Coin Distance",
+Flag = "FarmingSection_Coin Distance",
+Value = 4,
+Min = 0,
+Max = 60,
+Textbox = true,
+Format = function(Value)
+if Value == 0 then
+return "Ragdoll Extension: Indefinite"
+else
+return "Ragdoll Extension: " .. tostring(Value) .. "s"
+end
+end
 })
-
-Trigger:AddSlider({
-    Name = "Delay",
-    Flag = "trigger_delay",
-    Min = 0,
-    Max = 1,
-    Value = 0.12,
-    Decimals = 2,
-})
-
-Trigger:AddColorpicker({
-    Name = "Highlight",
-    Flag = "highlight",
-    Value = "ff2727",
-})
-
-Colors:AddColorpicker({
-    Name = "Accent",
-    Flag = "accent",
-    Value = Library.colors.main,
-    Callback = function(color)
-        Library.colors.main = color
-        Library.subs.updatecolors(0.1)
-    end,
-})
-
-Colors:AddColorpicker({
-    Name = "Enemy fill",
-    Flag = "enemy_fill",
-    Value = "rainbow",
-})
-
-Colors:AddToggle({
-    Name = "Rainbow accent",
-    Flag = "rainbow_accent",
-})
-
-Visual:CreateSection({ Name = "Filter", Side = "Right" }):AddSearchBox({
-    Name = "Find player",
-    Flag = "find_player",
-    List = { "alpha", "bravo", "charlie", "delta" },
-    Placeholder = "name",
-})
-
-Prefs:AddTextbox({
-    Name = "Config name",
-    Flag = "config_name",
-    Value = "default",
-    Placeholder = "default",
-})
-
-Prefs:AddButton({
-    Name = "Save config",
-    Callback = function()
-        Library:SaveFile(Library.flags.config_name or "default")
-        Library:Notify({ Title = "Config", Text = "saved" })
-    end,
-})
-
-Prefs:AddButton({
-    Name = "Load config",
-    Callback = function()
-        Library:LoadFile(Library.flags.config_name or "default")
-        Library:Notify({ Title = "Config", Text = "loaded" })
-    end,
-})
-
-Prefs:AddButton({
-    Name = "Reset all",
-    Callback = function()
-        Library:ResetAll()
-    end,
-})
-
-Files:AddPersistence({
-    Name = "Quick",
-    Flag = "quick_file",
-    Value = "quick",
-})
-
-Files:AddButton({
-    Name = "Unload",
-    Callback = function()
-        Library:unload()
-    end,
-})
-
-Window:CreateDesigner({ Info = "Pepsi 560 theme editor" })
-
-Library:Notify({ Title = "Pepsi 560", Text = "loaded" })
