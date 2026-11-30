@@ -2158,6 +2158,7 @@ function library:CreateWindow(options, ...)
 	tabSlider.Position = UDim2.fromOffset(100, 30)
 	tabSlider.Size = UDim2:fromOffset(1)
 	tabSlider.Visible = false
+	local syncTabHolders = nil
 	local IgnoreCoreInputs = nil
 	do
 		local os_clock = os.clock
@@ -2167,6 +2168,9 @@ function library:CreateWindow(options, ...)
 			elseif keyCode.KeyCode == library.configuration.hideKeybind then
 				if not lasthidebing or ((os_clock() - lasthidebing) > 12) then
 					main.Visible = not main.Visible
+					if main.Visible and syncTabHolders then
+						syncTabHolders()
+					end
 					if library.colorpicker and library.openColorpicker then
 						library.openColorpicker.Visible = main.Visible
 					end
@@ -2181,8 +2185,28 @@ function library:CreateWindow(options, ...)
 		Flags = elements
 	}
 	library.globals["__Window" .. windowName].windowFunctions = windowFunctions
+	syncTabHolders = function()
+		local selected = windowFunctions.selected
+		if not selected or not selected.holder then
+			return
+		end
+		if library.dropdownCloseCurrent then
+			pcall(library.dropdownCloseCurrent)
+		end
+		for _, holder in next, innerMainHolder:GetChildren() do
+			if holder:IsA("Frame") and holder.Name:sub(-9) == "TabHolder" then
+				holder.Visible = (holder == selected.holder)
+			end
+		end
+		if selected.button then
+			windowFunctions:MoveTabSlider(selected.button)
+		end
+	end
 	function windowFunctions:Show(x)
 		main.Visible = (x == nil) or (x == true) or (x == 1)
+		if main.Visible then
+			syncTabHolders()
+		end
 		return main.Visible
 	end
 	function windowFunctions:Hide(x)
@@ -2359,6 +2383,9 @@ function library:CreateWindow(options, ...)
 				return
 			end
 			main.Visible = not main.Visible
+			if main.Visible then
+				syncTabHolders()
+			end
 			if library.openColorpicker then
 				library.openColorpicker.Visible = main.Visible
 			end
@@ -2398,6 +2425,7 @@ function library:CreateWindow(options, ...)
 		end
 		local tabName = options.Name or "Unnamed Tab"
 		options.Name = tabName
+		local isDesignerTab = options.LastTab == true
 		windowFunctions.tabCount = windowFunctions.tabCount + 1
 		local newTab = Instance_new((image and "ImageButton") or "TextButton")
 		local newTabHolder = Instance_new("Frame")
@@ -2451,17 +2479,21 @@ function library:CreateWindow(options, ...)
 					windowFunctions.LastTab[4] = 1.35
 				end
 				windowFunctions:MoveTabSlider(newTab)
-				if windowFunctions.selected.button.ClassName == "TextButton" then
-					tweenService:Create(windowFunctions.selected.button, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
+				local previousButton, previousHolder = windowFunctions.selected.button, windowFunctions.selected.holder
+				if previousButton and previousButton.ClassName == "TextButton" then
+					tweenService:Create(previousButton, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
 						TextColor3 = darkenColor(library.colors.tabText, 1.35)
 					}):Play()
 				end
 				if colored_newTab_TextColor3 then
 					colored_newTab_TextColor3[4] = nil
 				end
-				windowFunctions.selected.holder.Visible = false
+				if previousHolder then
+					previousHolder.Visible = false
+				end
 				windowFunctions.selected.button = newTab
 				windowFunctions.selected.holder = newTabHolder
+				windowFunctions.selected.designer = isDesignerTab
 				if windowFunctions.selected.button.ClassName == "TextButton" then
 					tweenService:Create(windowFunctions.selected.button, TweenInfo.new(0.35, library.configuration.easingStyle, library.configuration.easingDirection), {
 						TextColor3 = library.colors.tabText
@@ -2481,6 +2513,7 @@ function library:CreateWindow(options, ...)
 			tabSlider.Visible = true
 			windowFunctions.selected.holder = newTabHolder
 			windowFunctions.selected.button = newTab
+			windowFunctions.selected.designer = isDesignerTab
 		end
 		newTabHolder.Name = removeSpaces((tabName and tabName:lower()) or "???") .. "TabHolder"
 		newTabHolder.Parent = innerMainHolder
@@ -2488,6 +2521,14 @@ function library:CreateWindow(options, ...)
 		newTabHolder.BackgroundTransparency = 1
 		newTabHolder.Size = UDim2.fromScale(1, 1)
 		newTabHolder.Visible = windowFunctions.tabCount == 1
+		if not isDesignerTab and (windowFunctions.selected.button == nil or windowFunctions.selected.designer) then
+			goto()
+		end
+		newTabHolder:GetPropertyChangedSignal("Visible"):Connect(function()
+			if newTabHolder.Visible and windowFunctions.selected.holder ~= newTabHolder then
+				newTabHolder.Visible = false
+			end
+		end)
 		left.Name = "left"
 		left.Parent = newTabHolder
 		left.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -2521,6 +2562,9 @@ function library:CreateWindow(options, ...)
 		rightPadding.PaddingTop = UDim:new(12)
 		local tabFunctions = {
 			Flags = {},
+			Instance = newTab,
+			Holder = newTabHolder,
+			Designer = isDesignerTab,
 			Remove = function()
 				local relod = nil
 				if newTab then
@@ -6354,27 +6398,52 @@ function library:CreateWindow(options, ...)
 				rowButton.ZIndex = 8
 				rowButton.Parent = dropdown
 
-				local popup = Instance_new("Frame")
+				local popup = Instance_new("ImageLabel")
 				popup.Name = "dropdownPopup"
+				popup.Active = true
 				popup.BackgroundColor3 = library.colors.topGradient
 				colored[1 + #colored] = {popup, "BackgroundColor3", "topGradient"}
 				popup.BorderColor3 = library.colors.elementBorder
 				colored[1 + #colored] = {popup, "BorderColor3", "elementBorder"}
-				popup.BorderSizePixel = 1
+				popup.ClipsDescendants = true
+				popup.Image = "rbxassetid://2454009026"
+				popup.ImageColor3 = library.colors.bottomGradient
+				colored[1 + #colored] = {popup, "ImageColor3", "bottomGradient"}
+				popup.Selectable = true
 				popup.Size = UDim2.fromOffset(206, 22)
 				popup.Visible = false
+				popup.ZIndex = 100
+				local popupInner = Instance_new("ImageLabel")
+				popupInner.Name = "dropdownPopupInner"
+				popupInner.Parent = popup
+				popupInner.AnchorPoint = Vector2.new(0.5, 0.5)
+				popupInner.BackgroundColor3 = library.colors.topGradient
+				colored[1 + #colored] = {popupInner, "BackgroundColor3", "topGradient"}
+				popupInner.BorderColor3 = library.colors.elementBorder
+				colored[1 + #colored] = {popupInner, "BorderColor3", "elementBorder"}
+				popupInner.Position = UDim2.fromScale(0.5, 0.5)
+				popupInner.Size = UDim2.new(1, -4, 1, -4)
+				popupInner.Image = "rbxassetid://2454009026"
+				popupInner.ImageColor3 = library.colors.bottomGradient
+				colored[1 + #colored] = {popupInner, "ImageColor3", "bottomGradient"}
+				popupInner.ZIndex = 100
 				local popupScroll = Instance_new("ScrollingFrame")
 				popupScroll.Name = "dropdownPopupScroll"
+				popupScroll.Parent = popupInner
 				popupScroll.BackgroundTransparency = 1
 				popupScroll.BorderSizePixel = 0
 				popupScroll.Position = UDim2.fromOffset(2, 2)
 				popupScroll.Size = UDim2.new(1, -4, 1, -4)
-				popupScroll.ScrollBarThickness = 4
-				popupScroll.ScrollBarImageColor3 = library.colors.section
-				popupScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+				popupScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 				popupScroll.CanvasSize = UDim2.new()
-				popupScroll.Parent = popup
+				popupScroll.ScrollBarThickness = 5
+				popupScroll.ScrollBarImageTransparency = 0.5
+				popupScroll.ScrollBarImageColor3 = library.colors.section
+				colored[1 + #colored] = {popupScroll, "ScrollBarImageColor3", "section"}
+				popupScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+				popupScroll.ZIndex = 100
 				local popupList = Instance_new("UIListLayout")
+				popupList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 				popupList.SortOrder = Enum.SortOrder.LayoutOrder
 				popupList.Parent = popupScroll
 
@@ -6407,34 +6476,18 @@ function library:CreateWindow(options, ...)
 				end
 				refreshText()
 
-				local function getGui()
-					local gui = library.dropdownGui
-					if gui and gui.Parent then
-						return gui
-					end
-					gui = Instance_new("ScreenGui")
-					gui.Name = "armeDropdowns"
-					gui.ResetOnSpawn = false
-					gui.IgnoreGuiInset = true
-					gui.DisplayOrder = 100
-					gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-					gui.Parent = library.MainScreenGui.Parent
-					library.dropdownGui = gui
-					return gui
-				end
-
 				local function positionPopup()
-					local gui = getGui()
-					local rowPosition, rowSize, viewport = dropdown.AbsolutePosition, dropdown.AbsoluteSize, gui.AbsoluteSize
-					local width = math.max(rowSize.X, 140)
+					local origin, windowSize = main.AbsolutePosition, main.AbsoluteSize
+					local rowPosition, rowSize = dropdown.AbsolutePosition, dropdown.AbsoluteSize
+					local width = math.min(math.max(rowSize.X, 140), windowSize.X)
 					local height = popup.Size.Y.Offset
-					local x = rowPosition.X
-					local y = rowPosition.Y + rowSize.Y + 3
-					if (y + height) > viewport.Y then
-						y = math.max(0, rowPosition.Y - height - 3)
+					local x = rowPosition.X - origin.X
+					local y = rowPosition.Y - origin.Y + rowSize.Y + 3
+					if (y + height) > windowSize.Y then
+						y = math.max(0, rowPosition.Y - origin.Y - height - 3)
 					end
-					if (x + width) > viewport.X then
-						x = math.max(0, viewport.X - width)
+					if (x + width) > windowSize.X then
+						x = math.max(0, windowSize.X - width)
 					end
 					popup.Size = UDim2.fromOffset(width, height)
 					popup.Position = UDim2.fromOffset(x, y)
@@ -6446,27 +6499,41 @@ function library:CreateWindow(options, ...)
 							child:Destroy()
 						end
 					end
+					local rowHeight = 18
 					for index = 1, #Options do
 						local value = Options[index]
 						local chosen = isSelected(value)
+						local entry = Instance_new("ImageLabel")
+						entry.Name = "option" .. tostring(index)
+						entry.BackgroundColor3 = (chosen and library.colors.selectedOption) or library.colors.topGradient
+						entry.BorderSizePixel = 0
+						entry.Image = "rbxassetid://2454009026"
+						entry.ImageColor3 = (chosen and library.colors.unselectedOption) or library.colors.bottomGradient
+						entry.LayoutOrder = index
+						entry.Size = UDim2.new(1, 0, 0, rowHeight)
+						entry.ZIndex = 100
+						entry.Parent = popupScroll
 						local option = Instance_new("TextButton")
-						option.Name = "option" .. tostring(index)
-						option.BackgroundColor3 = library.colors.topGradient
-						option.BorderSizePixel = 0
-						option.LayoutOrder = index
-						option.Size = UDim2.new(1, 0, 0, 20)
+						option.Name = tostring(value)
+						option.Parent = entry
+						option.Active = true
+						option.AnchorPoint = Vector2.new(0.5, 0.5)
+						option.BackgroundTransparency = 1
+						option.Position = UDim2.fromScale(0.5, 0.5)
+						option.Selectable = true
+						option.Size = UDim2.new(1, -10, 1)
+						option.ZIndex = 101
 						option.Font = Enum.Font.Code
 						option.Text = (chosen and (" " .. tostring(value))) or tostring(value)
 						option.TextColor3 = (chosen and library.colors.main) or library.colors.otherElementText
 						option.TextSize = 14
 						option.TextXAlignment = Enum.TextXAlignment.Left
-						option.Parent = popupScroll
 						option.MouseButton1Click:Connect(function()
 							choose(value)
 						end)
 					end
-					popupScroll.CanvasSize = UDim2.new(0, 0, 0, #Options * 20 + 2)
-					popup.Size = UDim2.fromOffset(popup.Size.X.Offset, math.min(#Options, 8) * 20 + 4)
+					popupScroll.CanvasSize = UDim2.new(0, 0, 0, #Options * rowHeight)
+					popup.Size = UDim2.fromOffset(popup.Size.X.Offset, math.min(#Options, 8) * rowHeight + 8)
 				end
 
 				local function Set(first, second)
@@ -6578,7 +6645,7 @@ function library:CreateWindow(options, ...)
 						pull()
 					end
 					buildOptions()
-					popup.Parent = getGui()
+					popup.Parent = main
 					positionPopup()
 					popup.Visible = true
 					dropdownToggle.Rotation = 270
@@ -7467,6 +7534,13 @@ function library:CreateWindow(options, ...)
 		
 		
 		
+						
+				
+		windowFunctions.tabSelectors = windowFunctions.tabSelectors or {}
+		windowFunctions.tabOrder = windowFunctions.tabOrder or {}
+		windowFunctions.tabSelectors[newTab] = goto
+		windowFunctions.tabOrder[1 + #windowFunctions.tabOrder] = newTab
+		syncTabHolders()
 		return tabFunctions
 	end
 	windowFunctions.AddTab = windowFunctions.CreateTab
@@ -8120,6 +8194,16 @@ function library:CreateWindow(options, ...)
 		end
 		if dorlod then
 			windowFunctions:UpdateAll()
+		end
+		if windowFunctions.selected.designer then
+			for _, tab in next, windowFunctions.tabOrder or {} do
+				local selectTab = windowFunctions.tabSelectors[tab]
+				if selectTab and tab ~= designer.Instance and tab.Parent then
+					selectTab()
+					break
+				end
+			end
+			syncTabHolders()
 		end
 		return library.Designer
 	end
