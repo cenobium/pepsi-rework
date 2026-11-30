@@ -1177,6 +1177,38 @@ if Color3.ToHex and not shared.overridecolortohex then
 end
 library.subs.Color3ToHex = Color3ToHex
 local isDraggingSomething = false
+local lastPointerPosition, pointerMoves = nil, 0
+userInputService.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+		lastPointerPosition, pointerMoves = input.Position, pointerMoves + 1
+	end
+end)
+local function guardTap(button, handler)
+	local pressed, released, movesAtPress = nil, nil, nil
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			pressed, released, movesAtPress = input.Position, nil, pointerMoves
+		end
+	end)
+	button.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			released = input.Position
+		end
+	end)
+	return button.MouseButton1Click:Connect(function()
+		local from = pressed
+		local to = released
+		if not to and movesAtPress and pointerMoves ~= movesAtPress then
+			to = lastPointerPosition
+		end
+		pressed, released, movesAtPress = nil, nil, nil
+		if from and to and (to - from).Magnitude > 8 then
+			return
+		end
+		handler()
+	end)
+end
+library.guardTap = guardTap
 local function makeDraggable(topBarObject, object)
 	local dragging = nil
 	local dragInput = nil
@@ -2390,7 +2422,7 @@ function library:CreateWindow(options, ...)
 				library.openColorpicker.Visible = main.Visible
 			end
 		end)
-		library.signals[1 + #library.signals] = lockButton.MouseButton1Click:Connect(function()
+		library.signals[1 + #library.signals] = guardTap(lockButton, function()
 			locked = not locked
 			local color = (locked and library.colors.main) or library.colors.elementText
 			for index = 1, #lockTargets do
@@ -2621,7 +2653,7 @@ function library:CreateWindow(options, ...)
 			sectionList.Parent = sectionHolder
 			sectionList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			sectionList.SortOrder = Enum.SortOrder.LayoutOrder
-			sectionList.Padding = UDim:new(1)
+			sectionList.Padding = UDim:new(4)
 			sectionPadding.Name = "sectionPadding"
 			sectionPadding.Parent = sectionHolder
 			sectionPadding.PaddingTop = UDim:new(9)
@@ -2709,7 +2741,7 @@ function library:CreateWindow(options, ...)
 				newToggle.Size = UDim2.new(1, 0, 0, 19)
 				toggle.Name = "toggle"
 				toggle.Parent = newToggle
-				toggle.Active = true
+				toggle.Active = false
 				toggle.BackgroundColor3 = library.colors.topGradient
 				local colored_toggle_BackgroundColor3 = {toggle, "BackgroundColor3", "topGradient"}
 				colored[1 + #colored] = colored_toggle_BackgroundColor3
@@ -2724,7 +2756,7 @@ function library:CreateWindow(options, ...)
 				colored[1 + #colored] = colored_toggle_ImageColor3
 				toggleInner.Name = "toggleInner"
 				toggleInner.Parent = toggle
-				toggleInner.Active = true
+				toggleInner.Active = false
 				toggleInner.AnchorPoint = Vector2.new(0.5, 0.5)
 				toggleInner.BackgroundColor3 = library.colors.topGradient
 				local colored_toggleInner_BackgroundColor3 = {toggleInner, "BackgroundColor3", "topGradient"}
@@ -2940,7 +2972,7 @@ function library:CreateWindow(options, ...)
 						end)
 						library.signals[1 + #library.signals] = receivingKey
 					end
-					library.signals[1 + #library.signals] = keybindButton.MouseButton1Click:Connect(newkey)
+					library.signals[1 + #library.signals] = guardTap(keybindButton, newkey)
 					if kbpresscallback and not justBinded then
 						library.signals[1 + #library.signals] = userInputService.InputBegan:Connect(function(key, chatting)
 							chatting = chatting or (userInputService:GetFocusedTextBox() and true)
@@ -3086,7 +3118,7 @@ function library:CreateWindow(options, ...)
 					tabFunctions.Flags[kbflag], sectionFunctions.Flags[kbflag], elements[kbflag] = objectdata, objectdata, objectdata
 				end
 				sectionFunctions:Update()
-				library.signals[1 + #library.signals] = toggleButton.MouseButton1Click:Connect(function()
+				library.signals[1 + #library.signals] = guardTap(toggleButton, function()
 					if not library.colorpicker and not submenuOpen and not lockedup then
 						local newval = not library_flags[flagName]
 						if options.Condition ~= nil then
@@ -3335,7 +3367,7 @@ function library:CreateWindow(options, ...)
 					newButton.Size = UDim2.new(1, 0, 0, 24)
 					button.Name = "button"
 					button.Parent = newButton
-					button.Active = true
+					button.Active = false
 					button.BackgroundColor3 = library.colors.topGradient
 					local colored_button_BackgroundColor3 = {button, "BackgroundColor3", "topGradient"}
 					colored[1 + #colored] = colored_button_BackgroundColor3
@@ -3351,7 +3383,7 @@ function library:CreateWindow(options, ...)
 					local buttonInner = Instance_new("ImageLabel")
 					buttonInner.Name = "buttonInner"
 					buttonInner.Parent = button
-					buttonInner.Active = true
+					buttonInner.Active = false
 					buttonInner.AnchorPoint = Vector2.new(0.5, 0.5)
 					buttonInner.BackgroundColor3 = library.colors.topGradient
 					local colored_buttonInner_BackgroundColor3 = {buttonInner, "BackgroundColor3", "topGradient"}
@@ -3370,7 +3402,7 @@ function library:CreateWindow(options, ...)
 					offset = offset + textsize + 6
 					sectionFunctions:Update()
 					local presses = 0
-					library.signals[1 + #library.signals] = realButton.MouseButton1Click:Connect(function()
+					library.signals[1 + #library.signals] = guardTap(realButton, function()
 						if lockedup then
 							return
 						end
@@ -3647,7 +3679,7 @@ function library:CreateWindow(options, ...)
 				colored[1 + #colored] = colored_textbox_ImageColor3
 				textboxInner.Name = "textboxInner"
 				textboxInner.Parent = textbox
-				textboxInner.Active = true
+				textboxInner.Active = false
 				textboxInner.AnchorPoint = Vector2.new(0.5, 0.5)
 				textboxInner.BackgroundColor3 = library.colors.topGradient
 				colored[1 + #colored] = {textboxInner, "BackgroundColor3", "topGradient"}
@@ -3703,7 +3735,7 @@ function library:CreateWindow(options, ...)
 				realTextbox.Parent = textbox
 				textboxHeadline.Name = "textboxHeadline"
 				textboxHeadline.Parent = newTextbox
-				textboxHeadline.Active = true
+				textboxHeadline.Active = false
 				textboxHeadline.BackgroundColor3 = Color3.new(1, 1, 1)
 				textboxHeadline.BackgroundTransparency = 1
 				textboxHeadline.Position = UDim2.new(0.031)
@@ -4034,7 +4066,7 @@ function library:CreateWindow(options, ...)
 					end)
 					library.signals[1 + #library.signals] = receivingKey
 				end
-				library.signals[1 + #library.signals] = keybindButton.MouseButton1Click:Connect(newkey)
+				library.signals[1 + #library.signals] = guardTap(keybindButton, newkey)
 				library.signals[1 + #library.signals] = newKeybind.InputEnded:Connect(function(input)
 					if not library.colorpicker and not submenuOpen and input.UserInputType == Enum.UserInputType.MouseButton1 then
 						newkey()
@@ -4286,7 +4318,7 @@ function library:CreateWindow(options, ...)
 				newSlider.Size = UDim2.new(1, 0, 0, 42)
 				slider.Name = "slider"
 				slider.Parent = newSlider
-				slider.Active = true
+				slider.Active = false
 				slider.BackgroundColor3 = library.colors.topGradient
 				local colored_slider_BackgroundColor3 = {slider, "BackgroundColor3", "topGradient"}
 				colored[1 + #colored] = colored_slider_BackgroundColor3
@@ -4301,7 +4333,7 @@ function library:CreateWindow(options, ...)
 				colored[1 + #colored] = colored_slider_ImageColor3
 				sliderInner.Name = "sliderInner"
 				sliderInner.Parent = slider
-				sliderInner.Active = true
+				sliderInner.Active = false
 				sliderInner.AnchorPoint = Vector2.new(0.5, 0.5)
 				sliderInner.BackgroundColor3 = library.colors.topGradient
 				colored[1 + #colored] = {sliderInner, "BackgroundColor3", "topGradient"}
@@ -4315,7 +4347,7 @@ function library:CreateWindow(options, ...)
 				colored[1 + #colored] = {sliderInner, "ImageColor3", "bottomGradient"}
 				sliderColored.Name = "sliderColored"
 				sliderColored.Parent = sliderInner
-				sliderColored.Active = true
+				sliderColored.Active = false
 				sliderColored.BackgroundColor3 = darkenColor(library.colors.main, 1.5)
 				colored[1 + #colored] = {sliderColored, "BackgroundColor3", "main", 1.5}
 				sliderColored.BorderSizePixel = 0
@@ -4326,7 +4358,7 @@ function library:CreateWindow(options, ...)
 				colored[1 + #colored] = {sliderColored, "ImageColor3", "main", 2.5}
 				sliderHeadline.Name = "sliderHeadline"
 				sliderHeadline.Parent = newSlider
-				sliderHeadline.Active = true
+				sliderHeadline.Active = false
 				sliderHeadline.BackgroundColor3 = Color3.new(1, 1, 1)
 				sliderHeadline.BackgroundTransparency = 1
 				sliderHeadline.Position = UDim2.new(0.031)
@@ -4527,14 +4559,20 @@ function library:CreateWindow(options, ...)
 					end
 					last_val = sliderValue
 				end
-				newSlider.Active = true
-				slider.Active = true
-				sliderInner.Active = true
+				newSlider.Active = false
+				slider.Active = false
+				sliderInner.Active = false
+				sliderColored.Active = false
+				local touchPending, touchStartPosition = false, nil
 				local function slideBegin(input)
 					if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
 						return
 					end
-					if sliderDragging then
+					if sliderDragging or touchPending then
+						return
+					end
+					if input.UserInputType == Enum.UserInputType.Touch then
+						touchPending, touchStartPosition = true, input.Position
 						return
 					end
 					sliderDragging = true
@@ -4544,6 +4582,7 @@ function library:CreateWindow(options, ...)
 				local function slideEnd(input)
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						sliderDragging = false
+						touchPending, touchStartPosition = false, nil
 						isDraggingSomething = false
 					end
 				end
@@ -4568,11 +4607,23 @@ function library:CreateWindow(options, ...)
 				library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
 					if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 						sliding(input, sliderInner, sliderColored)
+					elseif touchPending and input.UserInputType == Enum.UserInputType.Touch and touchStartPosition then
+						local changeX = math.abs(input.Position.X - touchStartPosition.X)
+						local changeY = math.abs(input.Position.Y - touchStartPosition.Y)
+						if changeX >= 6 and changeX > changeY then
+							touchPending = false
+							sliderDragging = true
+							isDraggingSomething = true
+							sliding(input, sliderInner, sliderColored)
+						elseif changeY >= 6 and changeY > changeX then
+							touchPending, touchStartPosition = false, nil
+						end
 					end
 				end)
 				library.signals[1 + #library.signals] = userInputService.InputEnded:Connect(function(input)
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						sliderDragging = false
+						touchPending, touchStartPosition = false, nil
 						isDraggingSomething = false
 					end
 				end)
@@ -4722,7 +4773,7 @@ function library:CreateWindow(options, ...)
 				newDropdown.Size = UDim2.new(1, 0, 0, 42)
 				dropdown.Name = "dropdown"
 				dropdown.Parent = newDropdown
-				dropdown.Active = true
+				dropdown.Active = false
 				dropdown.BackgroundColor3 = library.colors.topGradient
 				local colored_dropdown_BackgroundColor3 = {dropdown, "BackgroundColor3", "topGradient"}
 				colored[1 + #colored] = colored_dropdown_BackgroundColor3
@@ -5257,7 +5308,7 @@ function library:CreateWindow(options, ...)
 						SetupValidation()
 					end
 				end
-				library.signals[1 + #library.signals] = dropdownToggle.MouseButton1Click:Connect(function()
+				library.signals[1 + #library.signals] = guardTap(dropdownToggle, function()
 					showing = not showing
 					display(showing)
 				end)
@@ -6088,7 +6139,7 @@ function library:CreateWindow(options, ...)
 							newButton.Size = UDim2.new(1, 0, 0, 24)
 							button.Name = "button"
 							button.Parent = newButton
-							button.Active = true
+							button.Active = false
 							button.BackgroundColor3 = library.colors.topGradient
 							local colored_button_BackgroundColor3 = {button, "BackgroundColor3", "topGradient"}
 							colored[1 + #colored] = colored_button_BackgroundColor3
@@ -6104,7 +6155,7 @@ function library:CreateWindow(options, ...)
 							local buttonInner = Instance_new("ImageLabel")
 							buttonInner.Name = "buttonInner"
 							buttonInner.Parent = button
-							buttonInner.Active = true
+							buttonInner.Active = false
 							buttonInner.AnchorPoint = Vector2.new(0.5, 0.5)
 							buttonInner.BackgroundColor3 = library.colors.topGradient
 							colored[1 + #colored] = {buttonInner, "BackgroundColor3", "topGradient"}
@@ -6121,7 +6172,7 @@ function library:CreateWindow(options, ...)
 							offset = offset + textsize + 6
 							sectionFunctions:Update()
 							local presses = 0
-							library.signals[1 + #library.signals] = realButton.MouseButton1Click:Connect(function()
+							library.signals[1 + #library.signals] = guardTap(realButton, function()
 								if not library.colorpicker and not submenuOpen then
 									presses = 1 + presses
 									task.spawn(callback, presses)
@@ -6331,7 +6382,7 @@ function library:CreateWindow(options, ...)
 				newDropdown.Size = UDim2.new(1, 0, 0, 42)
 				dropdown.Name = "dropdown"
 				dropdown.Parent = newDropdown
-				dropdown.Active = true
+				dropdown.Active = false
 				dropdown.BackgroundColor3 = library.colors.topGradient
 				local colored_dropdown_BackgroundColor3 = {dropdown, "BackgroundColor3", "topGradient"}
 				colored[1 + #colored] = colored_dropdown_BackgroundColor3
@@ -6528,7 +6579,7 @@ function library:CreateWindow(options, ...)
 						option.TextColor3 = (chosen and library.colors.main) or library.colors.otherElementText
 						option.TextSize = 14
 						option.TextXAlignment = Enum.TextXAlignment.Left
-						option.MouseButton1Click:Connect(function()
+						guardTap(option, function()
 							choose(value)
 						end)
 					end
@@ -6667,7 +6718,7 @@ function library:CreateWindow(options, ...)
 					display(false)
 				end
 
-				rowButton.MouseButton1Click:Connect(function()
+				guardTap(rowButton, function()
 					display(not opening)
 				end)
 				rowButton.MouseEnter:Connect(function()
@@ -6964,7 +7015,7 @@ function library:CreateWindow(options, ...)
 						task.spawn(callback, newColor, last_vv, rainbsow)
 					end
 				end
-				library.signals[1 + #library.signals] = colorPickerButton.MouseButton1Click:Connect(function()
+				library.signals[1 + #library.signals] = guardTap(colorPickerButton, function()
 					if submenuOpen == colorPicker or submenuOpen == nil then
 						colorPickerEnabled = not colorPickerEnabled
 						library.colorpicker = colorPickerEnabled
@@ -7263,7 +7314,7 @@ function library:CreateWindow(options, ...)
 					end
 					UpdateColorPicker(library_flags[flagName])
 				end
-				library.signals[1 + #library.signals] = randomColorButton.MouseButton1Click:Connect(function()
+				library.signals[1 + #library.signals] = guardTap(randomColorButton, function()
 					if rainbowColorMode then
 						setrainbow(false)
 					end
