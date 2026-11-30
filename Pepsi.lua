@@ -473,6 +473,8 @@ local library = {
 	configuration = {
 		hideKeybind = Enum.KeyCode.RightShift,
 		smoothDragging = false,
+		notifications = true,
+		notificationDuration = 3,
 		easingStyle = Enum.EasingStyle.Quart,
 		easingDirection = Enum.EasingDirection.Out
 	},
@@ -1834,8 +1836,11 @@ do
 				NotificationData = {Text = tostring(NotificationData), Time = simpleDur}
 			end
 			NotificationData = NotificationData or {}
+			if library.configuration.notifications == false then
+				return nil
+			end
 			local now = os_clock()
-			local dur = NotificationData.Time or 6
+			local dur = math.clamp(tonumber(NotificationData.Time or library.configuration.notificationDuration) or 6, 0.5, 60)
 			local TextStr = NotificationData.Text or NotificationData.String or NotificationData.Value or NotificationData.Message or NotificationData.Msg
 			TextStr = ((TextStr == nil) and "No text given") or tostring(TextStr)
 			local NotificationObj = {
@@ -8052,6 +8057,29 @@ function library:CreateWindow(options, ...)
 					configDropdown:UpdateList(visibleConfigs(), false)
 				end
 			end
+			settingssection:AddLabel({
+				Text = "Notifications",
+				Flag = "__Notifications.Label"
+			})
+			settingssection:AddToggle({
+				Name = "Notifications Enabled",
+				Flag = "__Notifications.Enabled",
+				Value = library.configuration.notifications ~= false,
+				Callback = function(value)
+					library.configuration.notifications = (value and true) or false
+				end
+			})
+			settingssection:AddSlider({
+				Name = "Notification Duration",
+				Flag = "__Notifications.Duration",
+				Min = 1,
+				Max = 30,
+				Value = tonumber(library.configuration.notificationDuration) or 3,
+				Decimals = 1,
+				Callback = function(value)
+					library.configuration.notificationDuration = tonumber(value) or 3
+				end
+			})
 			local function report(ok, err, text)
 				if ok then
 					library:Notify(text, 3)
