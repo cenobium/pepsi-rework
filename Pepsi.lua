@@ -6551,7 +6551,7 @@ function library:CreateWindow(options, ...)
 
 				local function buildOptions()
 					for _, child in next, popupScroll:GetChildren() do
-						if child:IsA("TextButton") then
+						if child:IsA("GuiObject") then
 							child:Destroy()
 						end
 					end
