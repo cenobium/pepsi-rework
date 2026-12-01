@@ -49,6 +49,8 @@ Both columns are ScrollingFrames with a computed CanvasSize, so the shorter wind
 - Tabs: exactly one tab holder is visible at a time. The designer/settings tab is created last and never keeps the initial selection, so a window opens on its first real tab, switching tabs hides the previous holder, and showing the window re-syncs the visible holder with the selected tab.
 - Colorpicker picking: the saturation/value square and the hue bar were ImageLabels with `Active` off, so their input never fired. Both are active now and also hit tested from `UserInputService`, so clicking or dragging either one moves the selector and updates the color, mouse or touch. Releasing anywhere stops the drag.
 
+- Avatar viewer: a `LOADOUT PREVIEW` card beside the UI shows a live replica of your own character in a ViewportFrame. The model is a clone of the current character inside a WorldModel, so it matches R6, R15 and every avatar type (Rthro, accessories, layered clothing, body scale) as worn, with `CreateHumanoidModelFromUserId` as the fallback. It plays the idle animation from the character's own `Animate` script, the root is pinned every frame, and walk/run are never played, so the replica animates in place and cannot walk off or drift. The bottom track drags to rotate the whole model and `AUTO` spins it; the card drags by its title bar like the colorpicker and is clamped to the viewport. `ESP` draws the box, name and health bar an ESP would draw and turns on a Highlight, so ESP can be checked on your own character.
+
 ## API
 
 ```text
@@ -573,6 +575,32 @@ library.IsToggleBarLocked()
 ```
 
 Do not add another show/hide keybind for this. The bar is the persistent toggle and is the supported way to reopen a hidden menu; the designer's Show/Hide keybind is only a shortcut on top of it.
+
+## Avatar viewer
+
+Every window creates a `LOADOUT PREVIEW` card on the right side of the screen. It is parented to the screen gui, not the window, so it stays up when the menu is hidden.
+
+- The viewport holds a clone of your character, so R6, R15 and all avatar types are shown exactly as worn. Animations run on the clone's Animator inside a WorldModel; only the idle animation plays, and the root is pinned every frame so the walking animation never moves the replica.
+- Drag the track under the viewport to spin the model, or press `AUTO` to rotate it continuously. The title row drags the card anywhere on screen and clamps it to the viewport.
+- `ESP` overlays the box, name and health bar and enables a Highlight on the model, which is the same shape an ESP would draw on a real player.
+- The Settings section of the designer has `Avatar Viewer`, `Avatar Rotate` and `Avatar ESP` toggles plus the defaults in `library.configuration.avatarViewer`, `avatarRotate` and `avatarESP`.
+
+```lua
+library.avatarViewer.Enabled
+library.avatarViewer.AutoRotate
+library.avatarViewer.ESP
+library.avatarViewer.Angle
+library.avatarViewer:Show()
+library.avatarViewer:Hide()
+library.avatarViewer:Toggle()
+library.avatarViewer:SetEnabled(true)
+library.avatarViewer:SetAutoRotate(true)
+library.avatarViewer:SetESP(true)
+library.avatarViewer:SetAngle(180)
+library.avatarViewer:Rebuild()
+```
+
+`Rebuild()` re-clones the current character, which is also done automatically on respawn. Do not add a second avatar viewer or a second show/hide keybind for it.
 
 ## Settings tab
 
