@@ -1211,6 +1211,47 @@ local function guardTap(button, handler)
 	end)
 end
 library.guardTap = guardTap
+local guiService = game:GetService("GuiService") or game:FindService("GuiService")
+local function pointerOverControl(guiObject, point)
+	local object = guiObject
+	while object do
+		if object:IsA("GuiObject") and not object.Visible then
+			return false
+		end
+		object = object.Parent
+	end
+	local ok, objects = pcall(function()
+		return userInputService:GetGuiObjectsAtPosition(point.X, point.Y)
+	end)
+	if ok and type(objects) == "table" then
+		for _, hit in next, objects do
+			if hit == guiObject then
+				return true
+			end
+		end
+		return false
+	end
+	local inset = 0
+	local insetOk, insetVector = pcall(function()
+		return guiService:GetGuiInset()
+	end)
+	if insetOk and typeof(insetVector) == "Vector2" then
+		inset = insetVector.Y
+	end
+	object = guiObject
+	while object do
+		if object:IsA("GuiObject") then
+			local pos, size = object.AbsolutePosition, object.AbsoluteSize
+			local pointY = point.Y - inset
+			if point.X < pos.X or point.X > pos.X + size.X or pointY < pos.Y or pointY > pos.Y + size.Y then
+				return false
+			end
+		end
+		object = object.Parent
+	end
+	return true
+end
+library.pointerOverControl = pointerOverControl
 local function makeDraggable(topBarObject, object)
 	local dragging = nil
 	local dragInput = nil
@@ -4598,17 +4639,16 @@ function library:CreateWindow(options, ...)
 					if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
 						return
 					end
-					local pos, size, point = slider.AbsolutePosition, slider.AbsoluteSize, input.Position
-					if point.X >= pos.X and point.X <= pos.X + size.X and point.Y >= pos.Y and point.Y <= pos.Y + size.Y then
-						slideBegin(input)
+					if not pointerOverControl(slider, input.Position) then
+						return
 					end
+					slideBegin(input)
 				end)
 				library.signals[1 + #library.signals] = slider.InputBegan:Connect(slideBegin)
 				library.signals[1 + #library.signals] = sliderInner.InputBegan:Connect(slideBegin)
-				library.signals[1 + #library.signals] = newSlider.InputBegan:Connect(slideBegin)
+				library.signals[1 + #library.signals] = sliderColored.InputBegan:Connect(slideBegin)
 				library.signals[1 + #library.signals] = slider.InputEnded:Connect(slideEnd)
 				library.signals[1 + #library.signals] = sliderInner.InputEnded:Connect(slideEnd)
-				library.signals[1 + #library.signals] = newSlider.InputEnded:Connect(slideEnd)
 				library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
 					if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 						sliding(input, sliderInner, sliderColored)
@@ -7400,10 +7440,6 @@ function library:CreateWindow(options, ...)
 					end
 					isDraggingSomething = false
 				end
-				local function insideRect(guiObject, point)
-					local pos, size = guiObject.AbsolutePosition, guiObject.AbsoluteSize
-					return point.X >= pos.X and point.X <= pos.X + size.X and point.Y >= pos.Y and point.Y <= pos.Y + size.Y
-				end
 				library.signals[1 + #library.signals] = color.InputBegan:Connect(function(input)
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						beginColorPick()
@@ -7431,9 +7467,9 @@ function library:CreateWindow(options, ...)
 					if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
 						return
 					end
-					if insideRect(color, input.Position) then
+					if pointerOverControl(color, input.Position) then
 						beginColorPick()
-					elseif insideRect(hue, input.Position) then
+					elseif pointerOverControl(hue, input.Position) then
 						beginHuePick()
 					end
 				end)
@@ -7580,18 +7616,7 @@ function library:CreateWindow(options, ...)
 				end
 			end
 		end
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-						
-				
+
 		windowFunctions.tabSelectors = windowFunctions.tabSelectors or {}
 		windowFunctions.tabOrder = windowFunctions.tabOrder or {}
 		windowFunctions.tabSelectors[newTab] = goto
