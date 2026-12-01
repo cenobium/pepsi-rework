@@ -35,7 +35,7 @@ Both columns are ScrollingFrames with a computed CanvasSize, so the shorter wind
 
 ## Changes
 
-- Slider: dragging the bar works. Input is bound to the active slider widgets plus a pointer hit test on the track rect, so clicking the fill, the knob or the empty part of the track starts a drag and follows the mouse until release, even outside the window. Releasing anywhere ends the drag and the window stops moving with it.
+- Slider: dragging the bar works. Clicking the fill, the knob or the empty part of the track starts a drag and it follows the mouse until release, even outside the window. The pointer hit test now only fires when the slider is really on screen: its whole parent chain (row, section, tab, window) has to be visible and the pointer has to be over that slider, checked with `UserInputService:GetGuiObjectsAtPosition` so the topbar inset no longer offsets it by 36px. A click in the game world, on a closed window, on another tab, on a row scrolled out of its section or on the row above no longer grabs a hidden slider and drags its value. The colorpicker bar and square use the same check. Releasing anywhere ends the drag and the window stops moving with it.
 - Slider textbox: shown on every slider by default, and still accepts typing. Pass `Textbox = false` on a slider to hide it.
 - Colorpicker: opens in the middle of the screen instead of under the row, floats above the window, and drags by the 16px title bar. It re-centers every time it is opened, stays inside the screen edges while dragged, and hides with the window (hold key).
 - Notifications: cards are anchored top-left and the list fills downward, so new ones appear in the corner instead of the bottom right.
