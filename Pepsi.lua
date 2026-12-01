@@ -7730,15 +7730,31 @@ function library:CreateWindow(options, ...)
 		espHolder.Size = UDim2.new(1, -2, 1, -2)
 		espHolder.Visible = false
 		espHolder.ZIndex = 5
-		local espBox = Instance_new("Frame")
-		espBox.Name = "espBox"
-		espBox.Parent = espHolder
-		espBox.BackgroundTransparency = 1
-		espBox.BorderColor3 = library.colors.main
-		colored[1 + #colored] = {espBox, "BorderColor3", "main"}
-		espBox.BorderSizePixel = 1
-		espBox.Size = UDim2.fromOffset(1, 1)
-		espBox.ZIndex = 5
+		local skeleton = {
+			{"Head", "UpperTorso"}, {"Head", "Torso"}, {"UpperTorso", "LowerTorso"},
+			{"UpperTorso", "LeftUpperArm"}, {"LeftUpperArm", "LeftLowerArm"}, {"LeftLowerArm", "LeftHand"},
+			{"UpperTorso", "RightUpperArm"}, {"RightUpperArm", "RightLowerArm"}, {"RightLowerArm", "RightHand"},
+			{"LowerTorso", "LeftUpperLeg"}, {"LeftUpperLeg", "LeftLowerLeg"}, {"LeftLowerLeg", "LeftFoot"},
+			{"LowerTorso", "RightUpperLeg"}, {"RightUpperLeg", "RightLowerLeg"}, {"RightLowerLeg", "RightFoot"},
+			{"Torso", "Left Arm"}, {"Torso", "Right Arm"}, {"Torso", "Left Leg"}, {"Torso", "Right Leg"}
+		}
+		local espLines = {}
+		local function espLine(index)
+			local line = espLines[index]
+			if not line then
+				line = Instance_new("Frame")
+				line.Name = "espLine" .. tostring(index)
+				line.Parent = espHolder
+				line.AnchorPoint = Vector2.new(0.5, 0.5)
+				line.BackgroundColor3 = library.colors.main
+				colored[1 + #colored] = {line, "BackgroundColor3", "main"}
+				line.BorderSizePixel = 0
+				line.Visible = false
+				line.ZIndex = 6
+				espLines[index] = line
+			end
+			return line
+		end
 		local espName = Instance_new("TextLabel")
 		espName.Name = "espName"
 		espName.Parent = espHolder
@@ -7770,48 +7786,49 @@ function library:CreateWindow(options, ...)
 		espHealthFill.Position = UDim2.fromScale(0, 1)
 		espHealthFill.Size = UDim2.fromScale(1, 1)
 		espHealthFill.ZIndex = 6
-		local avatarTrackFrame = Instance_new("Frame")
-		avatarTrackFrame.Name = "avatarViewerTrack"
-		avatarTrackFrame.Parent = avatarPanel
-		avatarTrackFrame.BackgroundColor3 = library.colors.elementBorder
-		colored[1 + #colored] = {avatarTrackFrame, "BackgroundColor3", "elementBorder"}
-		avatarTrackFrame.BorderSizePixel = 0
-		avatarTrackFrame.Position = UDim2.fromOffset(10, 202)
-		avatarTrackFrame.Size = UDim2.new(1, -20, 0, 6)
-		avatarTrackFrame.ZIndex = 2
-		local avatarTrackFill = Instance_new("Frame")
-		avatarTrackFill.Name = "fill"
-		avatarTrackFill.Parent = avatarTrackFrame
-		avatarTrackFill.BackgroundColor3 = library.colors.main
-		colored[1 + #colored] = {avatarTrackFill, "BackgroundColor3", "main"}
-		avatarTrackFill.BorderSizePixel = 0
-		avatarTrackFill.Size = UDim2.new(0.5, 0, 1, 0)
-		avatarTrackFill.ZIndex = 2
-		local avatarHandle = Instance_new("Frame")
-		avatarHandle.Name = "handle"
-		avatarHandle.Parent = avatarTrackFrame
-		avatarHandle.AnchorPoint = Vector2.new(0.5, 0.5)
-		avatarHandle.BackgroundColor3 = library.colors.main
-		colored[1 + #colored] = {avatarHandle, "BackgroundColor3", "main"}
-		avatarHandle.BorderColor3 = library.colors.elementBorder
-		colored[1 + #colored] = {avatarHandle, "BorderColor3", "elementBorder"}
-		avatarHandle.Position = UDim2.new(0.5, 0, 0.5, 0)
-		avatarHandle.Size = UDim2.fromOffset(8, 14)
-		avatarHandle.ZIndex = 3
-		local avatarTrackHit = Instance_new("TextButton")
-		avatarTrackHit.Name = "hit"
-		avatarTrackHit.Parent = avatarPanel
-		avatarTrackHit.BackgroundTransparency = 1
-		avatarTrackHit.Position = UDim2.fromOffset(8, 195)
-		avatarTrackHit.Size = UDim2.new(1, -16, 0, 20)
-		avatarTrackHit.Text = ""
-		avatarTrackHit.ZIndex = 3
+		local avatarRotateArea = Instance_new("TextButton")
+		avatarRotateArea.Name = "avatarViewerRotate"
+		avatarRotateArea.Parent = avatarPanel
+		avatarRotateArea.BackgroundTransparency = 1
+		avatarRotateArea.Position = UDim2.fromOffset(10, 42)
+		avatarRotateArea.Size = UDim2.new(1, -20, 0, 150)
+		avatarRotateArea.Text = ""
+		avatarRotateArea.ZIndex = 4
+		local avatarGrip = Instance_new("Frame")
+		avatarGrip.Name = "avatarViewerGrip"
+		avatarGrip.Parent = avatarPanel
+		avatarGrip.BackgroundTransparency = 1
+		avatarGrip.AnchorPoint = Vector2.new(0.5, 0)
+		avatarGrip.Position = UDim2.new(0.5, 0, 0, 202)
+		avatarGrip.Size = UDim2.fromOffset(30, 12)
+		avatarGrip.ZIndex = 3
+		for index = 1, 3 do
+			local bar = Instance_new("Frame")
+			bar.Name = "grip" .. tostring(index)
+			bar.Parent = avatarGrip
+			bar.AnchorPoint = Vector2.new(0.5, 0.5)
+			bar.BackgroundColor3 = library.colors.elementText
+			colored[1 + #colored] = {bar, "BackgroundColor3", "elementText"}
+			bar.BorderSizePixel = 0
+			bar.Position = UDim2.fromOffset(9 + (index - 1) * 6, 6)
+			bar.Size = UDim2.fromOffset(2, 10)
+			bar.ZIndex = 3
+		end
+		local avatarGripHit = Instance_new("TextButton")
+		avatarGripHit.Name = "avatarViewerGripHit"
+		avatarGripHit.Parent = avatarPanel
+		avatarGripHit.BackgroundTransparency = 1
+		avatarGripHit.AnchorPoint = Vector2.new(0.5, 0)
+		avatarGripHit.Position = UDim2.new(0.5, 0, 0, 197)
+		avatarGripHit.Size = UDim2.fromOffset(80, 24)
+		avatarGripHit.Text = ""
+		avatarGripHit.ZIndex = 5
 		local avatarCaption = Instance_new("TextLabel")
 		avatarCaption.Name = "avatarViewerCaption"
 		avatarCaption.Parent = avatarPanel
 		avatarCaption.BackgroundTransparency = 1
 		avatarCaption.Font = Enum.Font.Code
-		avatarCaption.Position = UDim2.fromOffset(10, 216)
+		avatarCaption.Position = UDim2.fromOffset(10, 222)
 		avatarCaption.Size = UDim2.new(1, -20, 0, 12)
 		avatarCaption.Text = "Drag to rotate"
 		avatarCaption.TextColor3 = library.colors.otherElementText
@@ -7828,7 +7845,7 @@ function library:CreateWindow(options, ...)
 		avatarEspButton.BorderColor3 = library.colors.elementBorder
 		colored[1 + #colored] = {avatarEspButton, "BorderColor3", "elementBorder"}
 		avatarEspButton.Font = Enum.Font.Code
-		avatarEspButton.Position = UDim2.fromOffset(10, 236)
+		avatarEspButton.Position = UDim2.fromOffset(10, 238)
 		avatarEspButton.Size = UDim2.fromOffset(75, 18)
 		avatarEspButton.Text = "ESP"
 		avatarEspButton.TextColor3 = library.colors.elementText
@@ -7846,7 +7863,7 @@ function library:CreateWindow(options, ...)
 		avatarAutoButton.BorderColor3 = library.colors.elementBorder
 		colored[1 + #colored] = {avatarAutoButton, "BorderColor3", "elementBorder"}
 		avatarAutoButton.Font = Enum.Font.Code
-		avatarAutoButton.Position = UDim2.fromOffset(95, 236)
+		avatarAutoButton.Position = UDim2.fromOffset(95, 238)
 		avatarAutoButton.Size = UDim2.fromOffset(75, 18)
 		avatarAutoButton.Text = "AUTO"
 		avatarAutoButton.TextColor3 = library.colors.elementText
@@ -7855,18 +7872,13 @@ function library:CreateWindow(options, ...)
 		avatarAutoButton.TextSize = 11
 		avatarAutoButton.ZIndex = 3
 		local avatarModel, avatarRoot, avatarRootPos, avatarHumanoid, avatarTrack, avatarHighlight, avatarSource = nil, nil, nil, nil, nil, nil, nil
-		local avatarBoxLocal, avatarBoxHalf = Vector3.new(), Vector3.new(1, 2, 1)
+		local avatarParts = {}
 		local avatarToken = 0
 		local function setSetting(flag, value)
 			local element = library.elements[flag]
 			if element and element.Set then
 				pcall(element.Set, element, value)
 			end
-		end
-		local function syncRotation()
-			local ratio = (avatarViewer.Angle % 360) / 360
-			avatarTrackFill.Size = UDim2.new(ratio, 0, 1, 0)
-			avatarHandle.Position = UDim2.new(ratio, 0, 0.5, 0)
 		end
 		local function refreshButtons()
 			avatarEspBackground[3] = avatarViewer.ESP and "selectedOption" or "unselectedOption"
@@ -7955,41 +7967,48 @@ function library:CreateWindow(options, ...)
 				end
 				return
 			end
-			local rootCFrame = avatarRoot.CFrame
+			local points = {}
 			local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
-			local onScreen = false
-			for sx = -1, 1, 2 do
-				for sy = -1, 1, 2 do
-					for sz = -1, 1, 2 do
-						local corner = avatarBoxLocal + Vector3.new(sx * avatarBoxHalf.X, sy * avatarBoxHalf.Y, sz * avatarBoxHalf.Z)
-						local point = avatarCamera:WorldToViewportPoint(rootCFrame * corner)
-						if point.Z > 0 then
-							onScreen = true
-							minX, maxX = math.min(minX, point.X), math.max(maxX, point.X)
-							minY, maxY = math.min(minY, point.Y), math.max(maxY, point.Y)
-						end
-					end
+			for _, part in next, avatarParts do
+				local point = avatarCamera:WorldToViewportPoint(part.Position)
+				if point.Z > 0 then
+					points[part.Name] = point
+					minX, maxX = math.min(minX, point.X), math.max(maxX, point.X)
+					minY, maxY = math.min(minY, point.Y), math.max(maxY, point.Y)
 				end
 			end
-			if not onScreen then
+			if minX == math.huge then
 				espHolder.Visible = false
+				if avatarHighlight then
+					avatarHighlight.Enabled = false
+				end
 				return
 			end
-			local area = avatarViewport.AbsoluteSize
-			minX, maxX = math.clamp(minX, 0, area.X), math.clamp(maxX, 0, area.X)
-			minY, maxY = math.clamp(minY, 0, area.Y), math.clamp(maxY, 0, area.Y)
-			local width = math.max(maxX - minX, 2)
-			local height = math.max(maxY - minY, 2)
 			espHolder.Visible = true
-			espBox.Position = UDim2.fromOffset(math.floor(minX), math.floor(minY))
-			espBox.Size = UDim2.fromOffset(math.floor(width), math.floor(height))
-			espName.Position = UDim2.fromOffset(math.floor(minX + width * 0.5), math.max(13, math.floor(minY) - 2))
+			local used = 0
+			for _, pair in next, skeleton do
+				local first, second = points[pair[1]], points[pair[2]]
+				if first and second then
+					used = used + 1
+					local line = espLine(used)
+					local deltaX, deltaY = second.X - first.X, second.Y - first.Y
+					local length = math.sqrt(deltaX * deltaX + deltaY * deltaY)
+					line.Position = UDim2.fromOffset(math.floor((first.X + second.X) * 0.5), math.floor((first.Y + second.Y) * 0.5))
+					line.Size = UDim2.fromOffset(math.max(math.floor(length), 1), 1)
+					line.Rotation = math.deg(math.atan2(deltaY, deltaX))
+					line.Visible = true
+				end
+			end
+			for index = used + 1, #espLines do
+				espLines[index].Visible = false
+			end
+			espName.Position = UDim2.fromOffset(math.floor(minX + (maxX - minX) * 0.5), math.max(13, math.floor(minY) - 3))
 			local health = 1
 			if avatarHumanoid and avatarHumanoid.MaxHealth > 0 then
 				health = math.clamp(avatarHumanoid.Health / avatarHumanoid.MaxHealth, 0, 1)
 			end
-			espHealthBack.Position = UDim2.fromOffset(math.max(4, math.floor(minX) - 6), math.floor(minY))
-			espHealthBack.Size = UDim2.fromOffset(3, math.floor(height))
+			espHealthBack.Position = UDim2.fromOffset(math.max(2, math.floor(minX) - 7), math.floor(minY))
+			espHealthBack.Size = UDim2.fromOffset(3, math.max(math.floor(maxY - minY), 1))
 			espHealthFill.Size = UDim2.fromScale(1, health)
 			if avatarHighlight then
 				avatarHighlight.Enabled = true
@@ -8076,8 +8095,12 @@ function library:CreateWindow(options, ...)
 			avatarSource = character
 			root.CFrame = CFrame.new(avatarRootPos) * CFrame.Angles(0, math.rad(avatarViewer.Angle), 0)
 			local boxCenter, boxSize = boundsOf(model)
-			avatarBoxLocal = root.CFrame:PointToObjectSpace(boxCenter)
-			avatarBoxHalf = boxSize * 0.5
+			avatarParts = {}
+			for _, item in next, model:GetDescendants() do
+				if item:IsA("BasePart") then
+					avatarParts[1 + #avatarParts] = item
+				end
+			end
 			local height = math.max(boxSize.Y, 1)
 			local distance = (height * 0.5) / math.tan(math.rad(avatarCamera.FieldOfView) * 0.5) * 1.45
 			avatarCamera.CFrame = CFrame.new(Vector3.new(0, boxCenter.Y, distance), Vector3.new(0, boxCenter.Y, 0))
@@ -8155,7 +8178,6 @@ function library:CreateWindow(options, ...)
 		end
 		function avatarViewer:SetAngle(value)
 			avatarViewer.Angle = ((tonumber(value) or 0) % 360)
-			syncRotation()
 		end
 		function avatarViewer:Rebuild()
 			if avatarViewer.Enabled then
@@ -8196,27 +8218,31 @@ function library:CreateWindow(options, ...)
 				avatarDragging = false
 			end
 		end)
-		local function angleFromX(x)
-			local position, size = avatarTrackHit.AbsolutePosition, avatarTrackHit.AbsoluteSize
-			local ratio = math.clamp((x - position.X) / math.max(size.X, 1), 0, 1)
-			avatarViewer.Angle = ratio * 360
-			syncRotation()
+		local spinStart, spinAngle = nil, nil
+		local function beginSpin(x)
+			spinStart, spinAngle = x, avatarViewer.Angle
 		end
-		local avatarTrackHeld = false
-		library.signals[1 + #library.signals] = avatarTrackHit.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				avatarTrackHeld = true
-				angleFromX(input.Position.X)
+		local function updateSpin(x)
+			if not spinStart then
+				return
 			end
-		end)
+			avatarViewer.Angle = (spinAngle + (x - spinStart) * 0.6) % 360
+		end
+		for _, area in next, {avatarRotateArea, avatarGripHit} do
+			library.signals[1 + #library.signals] = area.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					beginSpin(input.Position.X)
+				end
+			end)
+		end
 		library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
-			if avatarTrackHeld and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-				angleFromX(input.Position.X)
+			if spinStart and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				updateSpin(input.Position.X)
 			end
 		end)
 		library.signals[1 + #library.signals] = userInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				avatarTrackHeld = false
+				spinStart = nil
 			end
 		end)
 		library.signals[1 + #library.signals] = guardTap(avatarClose, function()
@@ -8237,7 +8263,6 @@ function library:CreateWindow(options, ...)
 			end
 			if avatarViewer.AutoRotate then
 				avatarViewer.Angle = (avatarViewer.Angle + delta * 45) % 360
-				syncRotation()
 			end
 			if avatarModel and avatarRoot then
 				avatarRoot.CFrame = CFrame.new(avatarRootPos) * CFrame.Angles(0, math.rad(avatarViewer.Angle), 0)
@@ -8256,7 +8281,6 @@ function library:CreateWindow(options, ...)
 				end)
 			end)
 		end
-		syncRotation()
 		refreshButtons()
 		if avatarViewer.Enabled then
 			task.spawn(buildAvatar)
