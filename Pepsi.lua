@@ -475,6 +475,9 @@ local library = {
 		smoothDragging = false,
 		notifications = true,
 		notificationDuration = 3,
+		avatarViewer = true,
+		avatarRotate = false,
+		avatarESP = false,
 		easingStyle = Enum.EasingStyle.Quart,
 		easingDirection = Enum.EasingDirection.Out
 	},
@@ -7603,6 +7606,662 @@ function library:CreateWindow(options, ...)
 	windowFunctions.NewTab = windowFunctions.CreateTab
 	windowFunctions.Tab = windowFunctions.CreateTab
 	windowFunctions.T = windowFunctions.CreateTab
+	do
+		local avatarViewer = {
+			Enabled = library.configuration.avatarViewer ~= false,
+			AutoRotate = library.configuration.avatarRotate == true,
+			ESP = library.configuration.avatarESP == true,
+			Angle = 180
+		}
+		library.avatarViewer = avatarViewer
+		local avatarPanel = Instance_new("ImageLabel")
+		avatarPanel.Name = "avatarViewer"
+		avatarPanel.Parent = pepsiLibrary
+		avatarPanel.Active = true
+		avatarPanel.AnchorPoint = Vector2.new(0, 0)
+		avatarPanel.BackgroundColor3 = library.colors.topGradient
+		colored[1 + #colored] = {avatarPanel, "BackgroundColor3", "topGradient"}
+		avatarPanel.BorderColor3 = library.colors.outerBorder
+		colored[1 + #colored] = {avatarPanel, "BorderColor3", "outerBorder"}
+		avatarPanel.Image = "rbxassetid://2454009026"
+		avatarPanel.ImageColor3 = library.colors.bottomGradient
+		colored[1 + #colored] = {avatarPanel, "ImageColor3", "bottomGradient"}
+		avatarPanel.Position = UDim2.new(1, -204, 0.5, -132)
+		avatarPanel.Size = UDim2.fromOffset(180, 264)
+		avatarPanel.Visible = avatarViewer.Enabled
+		avatarPanel.ZIndex = 40
+		local avatarInner = Instance_new("ImageLabel")
+		avatarInner.Name = "avatarViewerBorder"
+		avatarInner.Parent = avatarPanel
+		avatarInner.AnchorPoint = Vector2.new(0.5, 0.5)
+		avatarInner.Position = UDim2.fromScale(0.5, 0.5)
+		avatarInner.Size = UDim2.new(1, -4, 1, -4)
+		avatarInner.BackgroundColor3 = library.colors.topGradient
+		colored[1 + #colored] = {avatarInner, "BackgroundColor3", "topGradient"}
+		avatarInner.BorderColor3 = library.colors.elementBorder
+		colored[1 + #colored] = {avatarInner, "BorderColor3", "elementBorder"}
+		avatarInner.Image = "rbxassetid://2454009026"
+		avatarInner.ImageColor3 = library.colors.bottomGradient
+		colored[1 + #colored] = {avatarInner, "ImageColor3", "bottomGradient"}
+		avatarInner.ZIndex = 1
+		local avatarTitle = Instance_new("TextLabel")
+		avatarTitle.Name = "avatarViewerTitle"
+		avatarTitle.Parent = avatarPanel
+		avatarTitle.BackgroundTransparency = 1
+		avatarTitle.Font = Enum.Font.Code
+		avatarTitle.Position = UDim2.fromOffset(10, 8)
+		avatarTitle.Size = UDim2.fromOffset(140, 12)
+		avatarTitle.Text = "LOADOUT PREVIEW"
+		avatarTitle.TextColor3 = library.colors.main
+		colored[1 + #colored] = {avatarTitle, "TextColor3", "main"}
+		avatarTitle.TextSize = 11
+		avatarTitle.TextXAlignment = Enum.TextXAlignment.Left
+		avatarTitle.ZIndex = 3
+		local avatarName = Instance_new("TextLabel")
+		avatarName.Name = "avatarViewerName"
+		avatarName.Parent = avatarPanel
+		avatarName.BackgroundTransparency = 1
+		avatarName.Font = Enum.Font.Code
+		avatarName.Position = UDim2.fromOffset(10, 23)
+		avatarName.Size = UDim2.new(1, -20, 0, 14)
+		avatarName.Text = ""
+		avatarName.TextColor3 = library.colors.elementText
+		colored[1 + #colored] = {avatarName, "TextColor3", "elementText"}
+		avatarName.TextSize = 13
+		avatarName.TextXAlignment = Enum.TextXAlignment.Left
+		avatarName.ZIndex = 3
+		local avatarClose = Instance_new("TextButton")
+		avatarClose.Name = "avatarViewerClose"
+		avatarClose.Parent = avatarPanel
+		avatarClose.AnchorPoint = Vector2.new(1, 0)
+		avatarClose.BackgroundTransparency = 1
+		avatarClose.Font = Enum.Font.Code
+		avatarClose.Position = UDim2.new(1, -8, 0, 5)
+		avatarClose.Size = UDim2.fromOffset(16, 16)
+		avatarClose.Text = "x"
+		avatarClose.TextColor3 = library.colors.otherElementText
+		colored[1 + #colored] = {avatarClose, "TextColor3", "otherElementText"}
+		avatarClose.TextSize = 13
+		avatarClose.ZIndex = 6
+		local avatarDragBar = Instance_new("TextButton")
+		avatarDragBar.Name = "avatarViewerDragBar"
+		avatarDragBar.Parent = avatarPanel
+		avatarDragBar.BackgroundTransparency = 1
+		avatarDragBar.Position = UDim2.fromOffset(0, 0)
+		avatarDragBar.Size = UDim2.new(1, 0, 0, 40)
+		avatarDragBar.Text = ""
+		avatarDragBar.ZIndex = 4
+		local avatarFrame = Instance_new("Frame")
+		avatarFrame.Name = "avatarViewerViewport"
+		avatarFrame.Parent = avatarPanel
+		avatarFrame.BackgroundColor3 = library.colors.elementBorder
+		colored[1 + #colored] = {avatarFrame, "BackgroundColor3", "elementBorder"}
+		avatarFrame.BorderSizePixel = 0
+		avatarFrame.Position = UDim2.fromOffset(10, 42)
+		avatarFrame.Size = UDim2.new(1, -20, 0, 150)
+		avatarFrame.ZIndex = 2
+		local avatarViewport = Instance_new("ViewportFrame")
+		avatarViewport.Name = "avatarViewport"
+		avatarViewport.Parent = avatarFrame
+		avatarViewport.AnchorPoint = Vector2.new(0.5, 0.5)
+		avatarViewport.BackgroundColor3 = Color3.fromRGB(24, 24, 26)
+		avatarViewport.Ambient = Color3.fromRGB(130, 130, 130)
+		avatarViewport.BackgroundTransparency = 0
+		avatarViewport.BorderSizePixel = 0
+		avatarViewport.LightColor = Color3.new(1, 1, 1)
+		avatarViewport.LightDirection = Vector3.new(-0.35, -0.75, -0.55)
+		avatarViewport.Position = UDim2.fromScale(0.5, 0.5)
+		avatarViewport.Size = UDim2.new(1, -2, 1, -2)
+		avatarViewport.ZIndex = 2
+		local avatarWorld = Instance_new("WorldModel")
+		avatarWorld.Name = "avatarWorld"
+		avatarWorld.Parent = avatarViewport
+		local avatarCamera = Instance_new("Camera")
+		avatarCamera.Name = "avatarCamera"
+		avatarCamera.FieldOfView = 40
+		avatarCamera.Parent = avatarViewport
+		avatarViewport.CurrentCamera = avatarCamera
+		local espHolder = Instance_new("Frame")
+		espHolder.Name = "avatarESP"
+		espHolder.Parent = avatarFrame
+		espHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+		espHolder.BackgroundTransparency = 1
+		espHolder.Position = UDim2.fromScale(0.5, 0.5)
+		espHolder.Size = UDim2.new(1, -2, 1, -2)
+		espHolder.Visible = false
+		espHolder.ZIndex = 5
+		local espBox = Instance_new("Frame")
+		espBox.Name = "espBox"
+		espBox.Parent = espHolder
+		espBox.BackgroundTransparency = 1
+		espBox.BorderColor3 = library.colors.main
+		colored[1 + #colored] = {espBox, "BorderColor3", "main"}
+		espBox.BorderSizePixel = 1
+		espBox.Size = UDim2.fromOffset(1, 1)
+		espBox.ZIndex = 5
+		local espName = Instance_new("TextLabel")
+		espName.Name = "espName"
+		espName.Parent = espHolder
+		espName.AnchorPoint = Vector2.new(0.5, 1)
+		espName.BackgroundTransparency = 1
+		espName.Font = Enum.Font.Code
+		espName.Size = UDim2.fromOffset(150, 13)
+		espName.Text = ""
+		espName.TextColor3 = library.colors.main
+		colored[1 + #colored] = {espName, "TextColor3", "main"}
+		espName.TextSize = 11
+		espName.TextStrokeColor3 = Color3.new(0, 0, 0)
+		espName.TextStrokeTransparency = 0.35
+		espName.ZIndex = 6
+		local espHealthBack = Instance_new("Frame")
+		espHealthBack.Name = "espHealth"
+		espHealthBack.Parent = espHolder
+		espHealthBack.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+		espHealthBack.BorderColor3 = Color3.fromRGB(8, 8, 8)
+		espHealthBack.BorderSizePixel = 1
+		espHealthBack.Size = UDim2.fromOffset(3, 1)
+		espHealthBack.ZIndex = 5
+		local espHealthFill = Instance_new("Frame")
+		espHealthFill.Name = "espHealthFill"
+		espHealthFill.Parent = espHealthBack
+		espHealthFill.AnchorPoint = Vector2.new(0, 1)
+		espHealthFill.BackgroundColor3 = Color3.fromRGB(86, 220, 96)
+		espHealthFill.BorderSizePixel = 0
+		espHealthFill.Position = UDim2.fromScale(0, 1)
+		espHealthFill.Size = UDim2.fromScale(1, 1)
+		espHealthFill.ZIndex = 6
+		local avatarTrackFrame = Instance_new("Frame")
+		avatarTrackFrame.Name = "avatarViewerTrack"
+		avatarTrackFrame.Parent = avatarPanel
+		avatarTrackFrame.BackgroundColor3 = library.colors.elementBorder
+		colored[1 + #colored] = {avatarTrackFrame, "BackgroundColor3", "elementBorder"}
+		avatarTrackFrame.BorderSizePixel = 0
+		avatarTrackFrame.Position = UDim2.fromOffset(10, 202)
+		avatarTrackFrame.Size = UDim2.new(1, -20, 0, 6)
+		avatarTrackFrame.ZIndex = 2
+		local avatarTrackFill = Instance_new("Frame")
+		avatarTrackFill.Name = "fill"
+		avatarTrackFill.Parent = avatarTrackFrame
+		avatarTrackFill.BackgroundColor3 = library.colors.main
+		colored[1 + #colored] = {avatarTrackFill, "BackgroundColor3", "main"}
+		avatarTrackFill.BorderSizePixel = 0
+		avatarTrackFill.Size = UDim2.new(0.5, 0, 1, 0)
+		avatarTrackFill.ZIndex = 2
+		local avatarHandle = Instance_new("Frame")
+		avatarHandle.Name = "handle"
+		avatarHandle.Parent = avatarTrackFrame
+		avatarHandle.AnchorPoint = Vector2.new(0.5, 0.5)
+		avatarHandle.BackgroundColor3 = library.colors.main
+		colored[1 + #colored] = {avatarHandle, "BackgroundColor3", "main"}
+		avatarHandle.BorderColor3 = library.colors.elementBorder
+		colored[1 + #colored] = {avatarHandle, "BorderColor3", "elementBorder"}
+		avatarHandle.Position = UDim2.new(0.5, 0, 0.5, 0)
+		avatarHandle.Size = UDim2.fromOffset(8, 14)
+		avatarHandle.ZIndex = 3
+		local avatarTrackHit = Instance_new("TextButton")
+		avatarTrackHit.Name = "hit"
+		avatarTrackHit.Parent = avatarPanel
+		avatarTrackHit.BackgroundTransparency = 1
+		avatarTrackHit.Position = UDim2.fromOffset(8, 195)
+		avatarTrackHit.Size = UDim2.new(1, -16, 0, 20)
+		avatarTrackHit.Text = ""
+		avatarTrackHit.ZIndex = 3
+		local avatarCaption = Instance_new("TextLabel")
+		avatarCaption.Name = "avatarViewerCaption"
+		avatarCaption.Parent = avatarPanel
+		avatarCaption.BackgroundTransparency = 1
+		avatarCaption.Font = Enum.Font.Code
+		avatarCaption.Position = UDim2.fromOffset(10, 216)
+		avatarCaption.Size = UDim2.new(1, -20, 0, 12)
+		avatarCaption.Text = "Drag to rotate"
+		avatarCaption.TextColor3 = library.colors.otherElementText
+		colored[1 + #colored] = {avatarCaption, "TextColor3", "otherElementText"}
+		avatarCaption.TextSize = 11
+		avatarCaption.ZIndex = 3
+		local avatarEspButton = Instance_new("TextButton")
+		avatarEspButton.Name = "avatarViewerESP"
+		avatarEspButton.Parent = avatarPanel
+		avatarEspButton.AutoButtonColor = false
+		avatarEspButton.BackgroundColor3 = library.colors.unselectedOption
+		local avatarEspBackground = {avatarEspButton, "BackgroundColor3", "unselectedOption"}
+		colored[1 + #colored] = avatarEspBackground
+		avatarEspButton.BorderColor3 = library.colors.elementBorder
+		colored[1 + #colored] = {avatarEspButton, "BorderColor3", "elementBorder"}
+		avatarEspButton.Font = Enum.Font.Code
+		avatarEspButton.Position = UDim2.fromOffset(10, 236)
+		avatarEspButton.Size = UDim2.fromOffset(75, 18)
+		avatarEspButton.Text = "ESP"
+		avatarEspButton.TextColor3 = library.colors.elementText
+		local avatarEspText = {avatarEspButton, "TextColor3", "elementText"}
+		colored[1 + #colored] = avatarEspText
+		avatarEspButton.TextSize = 11
+		avatarEspButton.ZIndex = 3
+		local avatarAutoButton = Instance_new("TextButton")
+		avatarAutoButton.Name = "avatarViewerAuto"
+		avatarAutoButton.Parent = avatarPanel
+		avatarAutoButton.AutoButtonColor = false
+		avatarAutoButton.BackgroundColor3 = library.colors.unselectedOption
+		local avatarAutoBackground = {avatarAutoButton, "BackgroundColor3", "unselectedOption"}
+		colored[1 + #colored] = avatarAutoBackground
+		avatarAutoButton.BorderColor3 = library.colors.elementBorder
+		colored[1 + #colored] = {avatarAutoButton, "BorderColor3", "elementBorder"}
+		avatarAutoButton.Font = Enum.Font.Code
+		avatarAutoButton.Position = UDim2.fromOffset(95, 236)
+		avatarAutoButton.Size = UDim2.fromOffset(75, 18)
+		avatarAutoButton.Text = "AUTO"
+		avatarAutoButton.TextColor3 = library.colors.elementText
+		local avatarAutoText = {avatarAutoButton, "TextColor3", "elementText"}
+		colored[1 + #colored] = avatarAutoText
+		avatarAutoButton.TextSize = 11
+		avatarAutoButton.ZIndex = 3
+		local avatarModel, avatarRoot, avatarRootPos, avatarHumanoid, avatarTrack, avatarHighlight, avatarSource = nil, nil, nil, nil, nil, nil, nil
+		local avatarBoxLocal, avatarBoxHalf = Vector3.new(), Vector3.new(1, 2, 1)
+		local avatarToken = 0
+		local function setSetting(flag, value)
+			local element = library.elements[flag]
+			if element and element.Set then
+				pcall(element.Set, element, value)
+			end
+		end
+		local function syncRotation()
+			local ratio = (avatarViewer.Angle % 360) / 360
+			avatarTrackFill.Size = UDim2.new(ratio, 0, 1, 0)
+			avatarHandle.Position = UDim2.new(ratio, 0, 0.5, 0)
+		end
+		local function refreshButtons()
+			avatarEspBackground[3] = avatarViewer.ESP and "selectedOption" or "unselectedOption"
+			avatarEspText[3] = avatarViewer.ESP and "main" or "elementText"
+			avatarAutoBackground[3] = avatarViewer.AutoRotate and "selectedOption" or "unselectedOption"
+			avatarAutoText[3] = avatarViewer.AutoRotate and "main" or "elementText"
+			avatarEspButton.BackgroundColor3 = library.colors[avatarEspBackground[3]]
+			avatarEspButton.TextColor3 = library.colors[avatarEspText[3]]
+			avatarAutoButton.BackgroundColor3 = library.colors[avatarAutoBackground[3]]
+			avatarAutoButton.TextColor3 = library.colors[avatarAutoText[3]]
+		end
+		local function boundsOf(model)
+			local ok, boxCFrame, boxSize = pcall(function()
+				return model:GetBoundingBox()
+			end)
+			if ok and boxCFrame and boxSize then
+				return boxCFrame.Position, boxSize
+			end
+			local min, max = nil, nil
+			for _, part in next, model:GetDescendants() do
+				if part:IsA("BasePart") then
+					local position, half = part.Position, part.Size * 0.5
+					local low, high = position - half, position + half
+					min = min and Vector3.new(math.min(min.X, low.X), math.min(min.Y, low.Y), math.min(min.Z, low.Z)) or low
+					max = max and Vector3.new(math.max(max.X, high.X), math.max(max.Y, high.Y), math.max(max.Z, high.Z)) or high
+				end
+			end
+			if not min or not max then
+				return Vector3.new(0, 3, 0), Vector3.new(4, 6, 2)
+			end
+			return (min + max) * 0.5, (max - min)
+		end
+		local function clearAvatar()
+			if avatarTrack then
+				pcall(function()
+					avatarTrack:Stop()
+				end)
+				avatarTrack = nil
+			end
+			if avatarModel then
+				pcall(function()
+					avatarModel:Destroy()
+				end)
+				avatarModel = nil
+			end
+			avatarRoot, avatarRootPos, avatarHumanoid, avatarHighlight, avatarSource = nil, nil, nil, nil, nil
+		end
+		local function loadIdle(humanoid, animationId)
+			if not humanoid then
+				return nil
+			end
+			local animator = humanoid:FindFirstChildOfClass("Animator")
+			if not animator then
+				animator = Instance_new("Animator")
+				animator.Parent = humanoid
+			end
+			local animation = Instance_new("Animation")
+			animation.Name = "armeAvatarIdle"
+			animation.AnimationId = animationId
+			animation.Parent = animator
+			local ok, track = pcall(function()
+				return animator:LoadAnimation(animation)
+			end)
+			if ok and track then
+				return track
+			end
+			pcall(function()
+				animator:Destroy()
+			end)
+			animator = Instance_new("Animator")
+			animator.Parent = humanoid
+			animation = Instance_new("Animation")
+			animation.Name = "armeAvatarIdle"
+			animation.AnimationId = animationId
+			animation.Parent = animator
+			ok, track = pcall(function()
+				return animator:LoadAnimation(animation)
+			end)
+			return (ok and track) or nil
+		end
+		local function updateESP()
+			if not avatarViewer.ESP or not avatarModel or not avatarRoot then
+				espHolder.Visible = false
+				if avatarHighlight then
+					avatarHighlight.Enabled = false
+				end
+				return
+			end
+			local rootCFrame = avatarRoot.CFrame
+			local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+			local onScreen = false
+			for sx = -1, 1, 2 do
+				for sy = -1, 1, 2 do
+					for sz = -1, 1, 2 do
+						local corner = avatarBoxLocal + Vector3.new(sx * avatarBoxHalf.X, sy * avatarBoxHalf.Y, sz * avatarBoxHalf.Z)
+						local point = avatarCamera:WorldToViewportPoint(rootCFrame * corner)
+						if point.Z > 0 then
+							onScreen = true
+							minX, maxX = math.min(minX, point.X), math.max(maxX, point.X)
+							minY, maxY = math.min(minY, point.Y), math.max(maxY, point.Y)
+						end
+					end
+				end
+			end
+			if not onScreen then
+				espHolder.Visible = false
+				return
+			end
+			local area = avatarViewport.AbsoluteSize
+			minX, maxX = math.clamp(minX, 0, area.X), math.clamp(maxX, 0, area.X)
+			minY, maxY = math.clamp(minY, 0, area.Y), math.clamp(maxY, 0, area.Y)
+			local width = math.max(maxX - minX, 2)
+			local height = math.max(maxY - minY, 2)
+			espHolder.Visible = true
+			espBox.Position = UDim2.fromOffset(math.floor(minX), math.floor(minY))
+			espBox.Size = UDim2.fromOffset(math.floor(width), math.floor(height))
+			espName.Position = UDim2.fromOffset(math.floor(minX + width * 0.5), math.max(13, math.floor(minY) - 2))
+			local health = 1
+			if avatarHumanoid and avatarHumanoid.MaxHealth > 0 then
+				health = math.clamp(avatarHumanoid.Health / avatarHumanoid.MaxHealth, 0, 1)
+			end
+			espHealthBack.Position = UDim2.fromOffset(math.max(4, math.floor(minX) - 6), math.floor(minY))
+			espHealthBack.Size = UDim2.fromOffset(3, math.floor(height))
+			espHealthFill.Size = UDim2.fromScale(1, health)
+			if avatarHighlight then
+				avatarHighlight.Enabled = true
+			end
+		end
+		local function buildAvatar()
+			avatarToken = avatarToken + 1
+			local token = avatarToken
+			clearAvatar()
+			local player = LP or playersservice.LocalPlayer
+			if not player then
+				avatarName.Text = "no local player"
+				return
+			end
+			local model = nil
+			local character = player.Character
+			if character and character:FindFirstChildOfClass("Humanoid") and character.PrimaryPart then
+				local ok, clone = pcall(function()
+					return character:Clone()
+				end)
+				model = ok and clone or nil
+			end
+			if not model then
+				local ok, created = pcall(function()
+					return playersservice:CreateHumanoidModelFromUserId(player.UserId)
+				end)
+				model = ok and created or nil
+			end
+			if token ~= avatarToken then
+				if model then
+					pcall(function()
+						model:Destroy()
+					end)
+				end
+				return
+			end
+			if not model then
+				avatarName.Text = "avatar unavailable"
+				return
+			end
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			for _, item in next, model:GetDescendants() do
+				if item:IsA("BasePart") then
+					item.Anchored = false
+					item.CanCollide = false
+					item.CanQuery = false
+					item.CanTouch = false
+					item.Massless = true
+				elseif item:IsA("BaseScript") then
+					pcall(function()
+						item.Disabled = true
+					end)
+				elseif item:IsA("BillboardGui") or item:IsA("SelectionBox") then
+					pcall(function()
+						item:Destroy()
+					end)
+				end
+			end
+			if humanoid then
+				pcall(function()
+					humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+					humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+					humanoid.BreakJointsOnDeath = false
+					humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+					humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+				end)
+			end
+			model.Name = "armeAvatar"
+			model.Parent = avatarWorld
+			local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") or model:FindFirstChildWhichIsA("BasePart", true)
+			if not root then
+				avatarName.Text = "avatar unavailable"
+				pcall(function()
+					model:Destroy()
+				end)
+				return
+			end
+			pcall(function()
+				model.PrimaryPart = root
+			end)
+			local center, size = boundsOf(model)
+			local pinY = root.Position.Y - (center.Y - size.Y * 0.5)
+			avatarModel, avatarRoot, avatarRootPos, avatarHumanoid = model, root, Vector3.new(0, pinY, 0), humanoid
+			avatarSource = character
+			root.CFrame = CFrame.new(avatarRootPos) * CFrame.Angles(0, math.rad(avatarViewer.Angle), 0)
+			local boxCenter, boxSize = boundsOf(model)
+			avatarBoxLocal = root.CFrame:PointToObjectSpace(boxCenter)
+			avatarBoxHalf = boxSize * 0.5
+			local height = math.max(boxSize.Y, 1)
+			local distance = (height * 0.5) / math.tan(math.rad(avatarCamera.FieldOfView) * 0.5) * 1.45
+			avatarCamera.CFrame = CFrame.new(Vector3.new(0, boxCenter.Y, distance), Vector3.new(0, boxCenter.Y, 0))
+			avatarName.Text = tostring(player.DisplayName or player.Name)
+			espName.Text = avatarName.Text
+			local okHighlight, highlight = pcall(function()
+				local inst = Instance_new("Highlight")
+				inst.Name = "armeAvatarESP"
+				inst.FillColor = library.colors.main
+				inst.OutlineColor = library.colors.main
+				inst.FillTransparency = 0.72
+				inst.OutlineTransparency = 0
+				inst.DepthMode = Enum.HighlightDepthMode.Occluded
+				inst.Adornee = model
+				inst.Enabled = false
+				inst.Parent = model
+				return inst
+			end)
+			avatarHighlight = (okHighlight and highlight) or nil
+			local idleId = nil
+			local animate = model:FindFirstChild("Animate")
+			if animate then
+				for _, child in next, animate:GetChildren() do
+					if child:IsA("Animation") and child.Name == "idle" and child.AnimationId ~= "" then
+						idleId = child.AnimationId
+					end
+				end
+			end
+			if not idleId then
+				local r6 = humanoid and humanoid.RigType == Enum.HumanoidRigType.R6
+				idleId = r6 and "rbxassetid://180435571" or "rbxassetid://507766666"
+			end
+			local track = loadIdle(humanoid, idleId)
+			if track then
+				avatarTrack = track
+				pcall(function()
+					track.Looped = true
+					track:Play(0.15)
+				end)
+			end
+			if avatarViewer.ESP then
+				updateESP()
+			end
+		end
+		function avatarViewer:SetEnabled(value)
+			value = (value and true) or false
+			avatarViewer.Enabled, library.configuration.avatarViewer = value, value
+			avatarPanel.Visible = value
+			if value then
+				if not avatarModel or (LP and LP.Character ~= avatarSource) then
+					task.spawn(buildAvatar)
+				end
+			else
+				espHolder.Visible = false
+				if avatarHighlight then
+					avatarHighlight.Enabled = false
+				end
+			end
+		end
+		function avatarViewer:SetAutoRotate(value)
+			value = (value and true) or false
+			avatarViewer.AutoRotate, library.configuration.avatarRotate = value, value
+			refreshButtons()
+		end
+		function avatarViewer:SetESP(value)
+			value = (value and true) or false
+			avatarViewer.ESP, library.configuration.avatarESP = value, value
+			refreshButtons()
+			if not value then
+				espHolder.Visible = false
+				if avatarHighlight then
+					avatarHighlight.Enabled = false
+				end
+			end
+		end
+		function avatarViewer:SetAngle(value)
+			avatarViewer.Angle = ((tonumber(value) or 0) % 360)
+			syncRotation()
+		end
+		function avatarViewer:Rebuild()
+			if avatarViewer.Enabled then
+				task.spawn(buildAvatar)
+			end
+		end
+		function avatarViewer:Show()
+			avatarViewer:SetEnabled(true)
+		end
+		function avatarViewer:Hide()
+			avatarViewer:SetEnabled(false)
+		end
+		function avatarViewer:Toggle()
+			avatarViewer:SetEnabled(not avatarViewer.Enabled)
+			setSetting("__AvatarViewer.Enabled", avatarViewer.Enabled)
+		end
+		local avatarDragging, avatarDragStart, avatarDragOrigin = false, nil, nil
+		library.signals[1 + #library.signals] = avatarDragBar.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				avatarDragging, avatarDragStart, avatarDragOrigin = true, input.Position, avatarPanel.AbsolutePosition
+			end
+		end)
+		library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
+			if not avatarDragging then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				local delta = input.Position - avatarDragStart
+				local area = pepsiLibrary.AbsoluteSize
+				avatarPanel.Position = UDim2.fromOffset(
+					math.clamp(math.floor(avatarDragOrigin.X + delta.X), 0, math.max(0, area.X - 180)),
+					math.clamp(math.floor(avatarDragOrigin.Y + delta.Y), 0, math.max(0, area.Y - 264))
+				)
+			end
+		end)
+		library.signals[1 + #library.signals] = userInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				avatarDragging = false
+			end
+		end)
+		local function angleFromX(x)
+			local position, size = avatarTrackHit.AbsolutePosition, avatarTrackHit.AbsoluteSize
+			local ratio = math.clamp((x - position.X) / math.max(size.X, 1), 0, 1)
+			avatarViewer.Angle = ratio * 360
+			syncRotation()
+		end
+		local avatarTrackHeld = false
+		library.signals[1 + #library.signals] = avatarTrackHit.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				avatarTrackHeld = true
+				angleFromX(input.Position.X)
+			end
+		end)
+		library.signals[1 + #library.signals] = userInputService.InputChanged:Connect(function(input)
+			if avatarTrackHeld and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				angleFromX(input.Position.X)
+			end
+		end)
+		library.signals[1 + #library.signals] = userInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				avatarTrackHeld = false
+			end
+		end)
+		library.signals[1 + #library.signals] = guardTap(avatarClose, function()
+			avatarViewer:SetEnabled(false)
+			setSetting("__AvatarViewer.Enabled", false)
+		end)
+		library.signals[1 + #library.signals] = guardTap(avatarEspButton, function()
+			avatarViewer:SetESP(not avatarViewer.ESP)
+			setSetting("__AvatarViewer.ESP", avatarViewer.ESP)
+		end)
+		library.signals[1 + #library.signals] = guardTap(avatarAutoButton, function()
+			avatarViewer:SetAutoRotate(not avatarViewer.AutoRotate)
+			setSetting("__AvatarViewer.Rotate", avatarViewer.AutoRotate)
+		end)
+		library.signals[1 + #library.signals] = runService.RenderStepped:Connect(function(delta)
+			if not avatarViewer.Enabled or not avatarPanel.Visible then
+				return
+			end
+			if avatarViewer.AutoRotate then
+				avatarViewer.Angle = (avatarViewer.Angle + delta * 45) % 360
+				syncRotation()
+			end
+			if avatarModel and avatarRoot then
+				avatarRoot.CFrame = CFrame.new(avatarRootPos) * CFrame.Angles(0, math.rad(avatarViewer.Angle), 0)
+				if avatarViewer.ESP then
+					updateESP()
+				end
+			end
+		end)
+		if LP then
+			library.signals[1 + #library.signals] = LP.CharacterAdded:Connect(function()
+				task.spawn(function()
+					task.wait(1)
+					if library.IsGuiValid() and avatarViewer.Enabled then
+						buildAvatar()
+					end
+				end)
+			end)
+		end
+		syncRotation()
+		refreshButtons()
+		if avatarViewer.Enabled then
+			task.spawn(buildAvatar)
+		end
+	end
 	function windowFunctions:CreateDesigner(options, ...)
 		options = (options and type(options) == "string" and resolvevararg("Tab", options, ...)) or options
 		assert(shared.bypasstablimit or (library.Designer == nil), "Designer already exists")
@@ -8172,6 +8831,43 @@ function library:CreateWindow(options, ...)
 				Decimals = 1,
 				Callback = function(value)
 					library.configuration.notificationDuration = tonumber(value) or 3
+				end
+			})
+			settingssection:AddLabel({
+				Text = "Avatar Viewer",
+				Flag = "__AvatarViewer.Label"
+			})
+			settingssection:AddToggle({
+				Name = "Avatar Viewer",
+				Flag = "__AvatarViewer.Enabled",
+				Value = library.avatarViewer == nil or library.avatarViewer.Enabled ~= false,
+				Callback = function(value)
+					local viewer = library.avatarViewer
+					if viewer then
+						viewer:SetEnabled(value)
+					end
+				end
+			})
+			settingssection:AddToggle({
+				Name = "Avatar Rotate",
+				Flag = "__AvatarViewer.Rotate",
+				Value = library.avatarViewer ~= nil and library.avatarViewer.AutoRotate == true,
+				Callback = function(value)
+					local viewer = library.avatarViewer
+					if viewer then
+						viewer:SetAutoRotate(value)
+					end
+				end
+			})
+			settingssection:AddToggle({
+				Name = "Avatar ESP",
+				Flag = "__AvatarViewer.ESP",
+				Value = library.avatarViewer ~= nil and library.avatarViewer.ESP == true,
+				Callback = function(value)
+					local viewer = library.avatarViewer
+					if viewer then
+						viewer:SetESP(value)
+					end
 				end
 			})
 			local function report(ok, err, text)
