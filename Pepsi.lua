@@ -7830,22 +7830,85 @@ function library:CreateWindow(options, ...)
 				end
 				return normalizeName(currentName)
 			end
-			local function buildFolder()
-				local makefolder, isfolder = envfn("makefolder"), envfn("isfolder")
+			local storePath, storeData = nil, nil
+			local function makeFolders(path)
+				local makefolder = envfn("makefolder")
 				if not makefolder then
-					return false, "executor has no file API"
+					return
+				end
+				local folder = tostring(path):match("^(.*)/[^/]+$")
+				if not folder then
+					return
 				end
 				local built = ""
-				for part in tostring(configFolder):gmatch("[^/\\]+") do
+				for part in folder:gmatch("[^/\\]+") do
 					built = (built == "" and part) or (built .. "/" .. part)
-					if not (isfolder and isfolder(built)) then
-						local ok = pcall(makefolder, built)
-						if not ok and not (isfolder and isfolder(built)) then
-							return false, "could not create " .. built
+					pcall(makefolder, built)
+				end
+			end
+			local function tryRead(path)
+				local readfile = envfn("readfile")
+				if not readfile then
+					return nil
+				end
+				local ok, content = pcall(readfile, path)
+				if ok and type(content) == "string" and #content > 1 then
+					return content
+				end
+				return nil
+			end
+			local function tryWrite(path, content)
+				local writefile = envfn("writefile")
+				if not writefile then
+					return false
+				end
+				makeFolders(path)
+				if not pcall(writefile, path, content) then
+					return false
+				end
+				return tryRead(path) ~= nil
+			end
+			local function storePaths()
+				local workspace = tostring(library.WorkspaceName or "Unnamed Workspace")
+				local list = {}
+				if storePath then
+					list[1] = storePath
+				end
+				list[1 + #list] = "arme Lib/" .. workspace .. "/SaveManager/configs.json"
+				list[1 + #list] = "arme Lib/" .. workspace .. "/configs.json"
+				list[1 + #list] = "arme Lib/configs.json"
+				list[1 + #list] = "./arme Lib/" .. workspace .. "/SaveManager/configs.json"
+				return list
+			end
+			local function readStore()
+				if storeData then
+					return storeData
+				end
+				for _, path in next, storePaths() do
+					local content = tryRead(path)
+					if content then
+						local good, decoded = JSONDecode(content)
+						if good and type(decoded) == "table" then
+							storePath, storeData = path, decoded
+							return storeData
 						end
 					end
 				end
-				return true
+				storeData = {}
+				return storeData
+			end
+			local function writeStore(map)
+				local good, content = JSONEncode(map)
+				if not good or type(content) ~= "string" then
+					return false, "could not encode the config"
+				end
+				for _, path in next, storePaths() do
+					if tryWrite(path, content) then
+						storePath, storeData = path, map
+						return true
+					end
+				end
+				return false, "executor could not write the config file"
 			end
 			local function encodeValue(value)
 				local typ = typeof(value)
@@ -7893,7 +7956,7 @@ function library:CreateWindow(options, ...)
 				end
 				return saving
 			end
-			local function listConfigs()
+			local function legacyNames()
 				local listfiles = envfn("listfiles")
 				local names, paths = {}, {}
 				if listfiles then
@@ -7905,11 +7968,19 @@ function library:CreateWindow(options, ...)
 						for _, path in next, files do
 							path = tostring(path)
 							local name = path:match("([^/\\]+)%.json$")
-							if name then
-								names[name] = true
-								paths[name] = path
+							if name and name ~= "configs" then
+								names[name], paths[name] = true, path
 							end
 						end
+					end
+				end
+				return names, paths
+			end
+			local function listConfigs()
+				local names, paths = legacyNames()
+				for name in next, readStore() do
+					if type(name) == "string" and name ~= "" then
+						names[name] = true
 					end
 				end
 				for name in next, knownNames do
@@ -7923,15 +7994,11 @@ function library:CreateWindow(options, ...)
 				return sorted, paths
 			end
 			local function pathFor(name)
-				local _, paths = listConfigs()
+				local _, paths = legacyNames()
 				return paths[name] or (configFolder .. "/" .. name .. ".json")
 			end
 			local function readConfig(name)
-				local readfile = envfn("readfile")
-				if not readfile then
-					return false, "readfile is unavailable"
-				end
-				local _, paths = listConfigs()
+				local _, paths = legacyNames()
 				local candidates = {}
 				if paths[name] then
 					candidates[1 + #candidates] = paths[name]
@@ -7939,15 +8006,21 @@ function library:CreateWindow(options, ...)
 				candidates[1 + #candidates] = configFolder .. "/" .. name .. ".json"
 				candidates[1 + #candidates] = "./" .. configFolder .. "/" .. name .. ".json"
 				for _, path in next, candidates do
-					local ok, content = pcall(readfile, path)
-					if ok and type(content) == "string" and #content > 1 then
+					local content = tryRead(path)
+					if content then
 						return true, content
 					end
 				end
 				return false, "config file not found"
 			end
 			local function hasConfig(name)
-				return name ~= "" and readConfig(name) and true or false
+				if name == nil or name == "" then
+					return false
+				end
+				if readStore()[name] ~= nil then
+					return true
+				end
+				return readConfig(name) and true or false
 			end
 			local function saveConfig(name)
 				name = normalizeName(name)
@@ -7957,27 +8030,21 @@ function library:CreateWindow(options, ...)
 				if name:find("[/\\]") or #name > 48 then
 					return false, "invalid config name"
 				end
-				local ready, folderError = buildFolder()
-				if not ready then
-					return false, folderError
+				local settings = collectFlags()
+				local count = 0
+				for _ in next, settings do
+					count = count + 1
 				end
-				local writefile = envfn("writefile")
-				if not writefile then
-					return false, "writefile is unavailable"
+				if count == 0 then
+					return false, "nothing to save"
 				end
-				local good, content = JSONEncode(collectFlags())
-				if not good or type(content) ~= "string" then
-					return false, "could not encode the config"
-				end
-				local ok, writeError = pcall(writefile, configFolder .. "/" .. name .. ".json", content)
+				local map = readStore()
+				map[name] = settings
+				local ok, err = writeStore(map)
 				if not ok then
-					return false, tostring(writeError)
+					return false, err
 				end
 				currentName, knownNames[name] = name, true
-				local readable = readConfig(name)
-				if not readable then
-					return false, "saved, but it cannot be read back"
-				end
 				return true
 			end
 			local function loadConfig(name)
@@ -7985,14 +8052,21 @@ function library:CreateWindow(options, ...)
 				if name == "" then
 					return false, "select a config first"
 				end
-				local ok, content = readConfig(name)
-				if not ok then
-					return false, content
+				local decoded = readStore()[name]
+				if decoded == nil then
+					local ok, content = readConfig(name)
+					if not ok then
+						return false, "no saved config named " .. name
+					end
+					local good, parsed = JSONDecode(content)
+					if not good or type(parsed) ~= "table" then
+						return false, "config file is not valid"
+					end
+					decoded = parsed
 				end
-				local good, decoded = JSONDecode(content)
-				if not good or type(decoded) ~= "table" then
+				if type(decoded) ~= "table" then
 					return false, "config file is not valid"
-				end
+			end
 				local applied, failures = 0, {}
 				for flag, data in next, decoded do
 					local element = library.elements[flag]
@@ -8031,19 +8105,38 @@ function library:CreateWindow(options, ...)
 				if name == "" then
 					return false, "select a config first"
 				end
-				local delfile = envfn("delfile") or envfn("removefile")
-				if not delfile then
-					return false, "executor has no file API"
+				local map, existed = readStore(), false
+				if map[name] ~= nil then
+					map[name] = nil
+					local ok, err = writeStore(map)
+					if not ok then
+						return false, err
+					end
+					local back = storePath and tryRead(storePath)
+					if back then
+						local good, decoded = JSONDecode(back)
+						if good and type(decoded) == "table" and decoded[name] ~= nil then
+							return false, "could not remove " .. name
+						end
+					end
+					existed = true
 				end
-				local candidates = {pathFor(name), "./" .. configFolder .. "/" .. name .. ".json"}
-				for _, path in next, candidates do
-					local ok = pcall(delfile, path)
-					if ok then
-						knownNames[name] = nil
-						return true
+				local delfile = envfn("delfile") or envfn("deletefile") or envfn("removefile")
+				if delfile then
+					for _, path in next, {pathFor(name), "./" .. configFolder .. "/" .. name .. ".json"} do
+						if tryRead(path) then
+							pcall(delfile, path)
+							if not tryRead(path) then
+								existed = true
+							end
+						end
 					end
 				end
-				return false, "config file not found"
+				knownNames[name] = nil
+				if not existed then
+					return false, "no saved config named " .. name
+				end
+				return true
 			end
 			local function visibleConfigs()
 				local names = listConfigs()
@@ -8053,6 +8146,7 @@ function library:CreateWindow(options, ...)
 				return names
 			end
 			local function refreshList()
+				storeData, storePath = nil, nil
 				if configDropdown and configDropdown.UpdateList then
 					configDropdown:UpdateList(visibleConfigs(), false)
 				end
